@@ -90,9 +90,27 @@ h3 { font-size: 17px; letter-spacing: .06em; color: var(--schaum); margin-bottom
 .team-link:hover { color: var(--bernstein); }
 
 /* K.-o.-Runde */
-.ko { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 4px; }
-.ko-runde { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 10px; }
-.ko-spiel { background: var(--flaeche); border-radius: var(--radius); overflow: hidden; }
+/* Gespiegelter Baum: Äste links und rechts, Finale in der Mitte. Linien hängen an den .slot-Rändern. */
+.baum { --g: 36px; --linie: #6b5440; display: flex; gap: var(--g); overflow-x: auto; padding: 110px 2px 8px; }
+.baum-seite { flex: 2 1 0; display: flex; gap: var(--g); }
+.baum-seite.rechts { flex-direction: row-reverse; }
+.baum-runde, .baum-mitte { flex: 1 1 0; min-width: 150px; display: flex; flex-direction: column; }
+.paar { flex: 2; display: flex; flex-direction: column; position: relative; }
+.slot { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 24px 0; position: relative; }
+.slot::before, .slot::after, .paar::after { content: none; position: absolute; border: 0 solid var(--linie); }
+.links .slot::after, .rechts .slot::after, .links .baum-runde + .baum-runde .slot::before, .rechts .baum-runde + .baum-runde .slot::before,
+.baum:not(.solo) .baum-mitte .slot::before, .baum:not(.solo) .baum-mitte .slot::after { content: ""; top: 50%; width: calc(var(--g) / 2); border-top-width: 2px; }
+.links .slot::after, .rechts .baum-runde + .baum-runde .slot::before, .baum-mitte .slot::after { left: 100%; }
+.rechts .slot::after, .links .baum-runde + .baum-runde .slot::before, .baum-mitte .slot::before { right: 100%; }
+.links .paar::after, .rechts .paar::after { content: ""; top: 25%; bottom: 25%; border-left-width: 2px; }
+.links .paar::after { left: calc(100% + var(--g) / 2 - 1px); }
+.rechts .paar::after { right: calc(100% + var(--g) / 2 - 1px); }
+.pokal { position: absolute; left: 50%; bottom: calc(50% + 64px); transform: translateX(-50%); }
+.pokal .glas { width: 52px; height: 92px; }
+.pokal .glas .bier i { display: none; }
+.ko-spiel { position: relative; z-index: 1; background: var(--flaeche); border-radius: var(--radius); }
+.ko-titel { position: absolute; left: 2px; bottom: calc(100% + 5px); font-family: var(--schmal); font-weight: 700; text-transform: uppercase; letter-spacing: .12em; font-size: 12px; color: var(--neben); white-space: nowrap; background: var(--holz); padding-right: 6px; } /* verdeckt kreuzende Linien wie ein Etikett */
+.baum-mitte .ko-spiel { box-shadow: inset 0 0 0 1px var(--bernstein-tief); }
 .ko-spiel.live { box-shadow: inset 0 0 0 2px var(--bernstein); }
 .ko-team { display: flex; justify-content: space-between; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--naht); }
 .ko-team:last-of-type { border-bottom: 0; }
@@ -155,7 +173,28 @@ h3 { font-size: 17px; letter-spacing: .06em; color: var(--schaum); margin-bottom
   .tabelle th, .tabelle td { padding: 9px 4px; font-size: 14px; }
   .tabelle th:nth-child(3), .tabelle td:nth-child(3) { display: none; } /* "Sp" weglassen, sonst zu eng */
   .zeile .runde { width: auto; }
-  .ko { flex-direction: column; }
+}
+
+/* Handy: der Baum steht hoch, die Äste kommen von oben und unten. */
+@media (max-width: 640px) {
+  .baum { --g: 30px; flex-direction: column; overflow: visible; padding-top: 4px; }
+  .baum-seite { flex-direction: column; }
+  .baum-seite.rechts { flex-direction: column-reverse; }
+  .baum-runde, .paar { flex-direction: row; min-width: 0; }
+  .baum-seite, .baum-runde, .baum-mitte { flex: none; }
+  .baum-mitte .slot { flex-direction: row; align-items: center; gap: 14px; }
+  .baum-mitte .ko-spiel { flex: 1; }
+  .slot { padding: 22px 4px 0; min-width: 0; }
+  .links .slot::after, .rechts .slot::after, .links .baum-runde + .baum-runde .slot::before, .rechts .baum-runde + .baum-runde .slot::before,
+  .baum:not(.solo) .baum-mitte .slot::before, .baum:not(.solo) .baum-mitte .slot::after { top: auto; bottom: auto; left: 50%; right: auto; width: 0; height: calc(var(--g) / 2); border-top-width: 0; border-left-width: 2px; }
+  .links .slot::after, .rechts .baum-runde + .baum-runde .slot::before, .baum:not(.solo) .baum-mitte .slot::after { top: 100%; }
+  /* oben andockende Linien überbrücken den Platz der Rundenbeschriftung (22px) */
+  .rechts .slot::after, .links .baum-runde + .baum-runde .slot::before, .baum:not(.solo) .baum-mitte .slot::before { bottom: calc(100% - 22px); height: calc(var(--g) / 2 + 22px); }
+  .links .paar::after, .rechts .paar::after { left: 25%; right: 25%; top: auto; bottom: auto; border-left-width: 0; border-top-width: 2px; }
+  .links .paar::after { top: calc(100% + var(--g) / 2 - 1px); }
+  .rechts .paar::after { bottom: calc(100% + var(--g) / 2 - 1px); }
+  .pokal { position: static; transform: none; order: 2; }
+  .pokal .glas { width: 44px; height: 78px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -82,18 +82,31 @@ export function tabellenHtml(t, klickbar = false) {
     <p class="hinweis">Die ersten zwei jeder Gruppe kommen weiter. Sieg 2, Unentschieden 1, Niederlage 0 Punkte.</p>`;
 }
 
+/** Spiele eines Baum-Asts nach Runden, äußerste Runde zuerst (z. B. [[VF1, VF2], [HF1]]). */
+function ebenen(t, id) {
+  const s = T.spielById(t, id);
+  const kinder = s.von.filter(q => q.startsWith('S:')).map(q => ebenen(t, q.slice(2)));
+  return kinder.length ? [...kinder[0].map((e, i) => [...e, ...kinder[1][i]]), [s]] : [[s]];
+}
+
+function koSpielHtml(t, s) {
+  const teams = teamsHtml(t, s), sieger = T.siegerVon(t, s), ids = T.teamsVon(t, s), tore = [s.becherA, s.becherB];
+  const titel = s.stufe === 3 ? s.runde : `${s.runde} ${s.id.replace(/\D/g, '')}`;
+  return `<div class="ko-spiel ${s.start != null && !T.gespielt(s) ? 'live' : ''}"><p class="ko-titel">${titel}</p>
+    ${[0, 1].map(i => `<div class="ko-team ${sieger && sieger === ids[i] ? 'sieger' : ''}"><span>${teams[i]}</span><span class="zahl">${tore[i] ?? ''}</span></div>`).join('')}
+    ${s.sieger ? '<div class="ko-sd">nach Sudden Death</div>' : ''}</div>`;
+}
+
+/** Gespiegelter Baum: links und rechts laufen die Teams von außen auf das Finale in der Mitte zu. */
 export function koHtml(t) {
-  const ko = t.spiele.filter(s => s.ko);
-  const stufen = [...new Set(ko.map(s => s.stufe))];
-  return `<div class="ko">${stufen.map(st => `
-    <div class="ko-runde"><h3>${ko.find(s => s.stufe === st).runde}</h3>
-    ${ko.filter(s => s.stufe === st).map(s => {
-      const teams = teamsHtml(t, s), sieger = T.siegerVon(t, s), ids = T.teamsVon(t, s);
-      const tore = [s.becherA, s.becherB];
-      return `<div class="ko-spiel ${s.start != null && !T.gespielt(s) ? 'live' : ''}">
-        ${[0, 1].map(i => `<div class="ko-team ${sieger && sieger === ids[i] ? 'sieger' : ''}"><span>${teams[i]}</span><span class="zahl">${tore[i] ?? ''}</span></div>`).join('')}
-        ${s.sieger ? '<div class="ko-sd">nach Sudden Death</div>' : ''}</div>`;
-    }).join('')}</div>`).join('')}</div>`;
+  const f = t.spiele.find(s => s.stufe === 3);
+  const aeste = f.von.filter(q => q.startsWith('S:')).map(q => ebenen(t, q.slice(2)));
+  const seite = (ast, seite) => `<div class="baum-seite ${seite}">${ast.map(runde => `<div class="baum-runde">${runde.length > 1
+    ? runde.filter((_, i) => i % 2 === 0).map((s, i) => `<div class="paar"><div class="slot">${koSpielHtml(t, s)}</div><div class="slot">${koSpielHtml(t, runde[2 * i + 1])}</div></div>`).join('')
+    : `<div class="slot">${koSpielHtml(t, runde[0])}</div>`}</div>`).join('')}</div>`;
+  return `<div class="baum${aeste.length ? '' : ' solo'}">${aeste.length ? seite(aeste[0], 'links') : ''}
+    <div class="baum-mitte"><div class="slot"><div class="pokal">${glasHtml(t, null)}</div>${koSpielHtml(t, f)}</div></div>
+    ${aeste.length ? seite(aeste[1], 'rechts') : ''}</div>`;
 }
 
 export function championHtml(t) {
