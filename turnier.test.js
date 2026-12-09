@@ -153,3 +153,41 @@ test('Teamnamen werden geprüft', () => {
   assert.throws(() => T.teamHinzufuegen(t, '   '), /Teamnamen/);
   assert.throws(() => T.ergebnis(turnier(3), 'G1', 7, 0));
 });
+
+test('Teams losen: 15 Spieler zu zweit → 7 Teams, eins davon zu dritt, jeder genau einmal', () => {
+  const t = T.neuesTurnier();
+  t.losen = true;
+  for (let i = 0; i < 15; i++) T.spielerHinzufuegen(t, `Spieler ${i}`);
+  T.starten(t);
+  assert.equal(t.teams.length, 7);
+  assert.deepEqual(t.teams.map(x => x.spieler.length).sort(), [2, 2, 2, 2, 2, 2, 3]);
+  assert.deepEqual(t.teams.flatMap(x => x.spieler).sort(), [...t.spieler].sort());
+  const drei = t.teams.find(x => x.spieler.length === 3);
+  assert.equal(drei.name, `${drei.spieler[0]}, ${drei.spieler[1]} & ${drei.spieler[2]}`);
+  assert.equal(T.teamVon(t, drei.spieler[1]).id, drei.id);
+  T.zuruecksetzen(t);
+  assert.equal(t.teams.length, 0, 'neu auslosen löst die Teams wieder auf');
+});
+
+test('Teams losen: zu wenige Spieler und doppelte Namen werden abgelehnt', () => {
+  const t = T.neuesTurnier();
+  t.losen = true;
+  for (const n of ['Anna', 'Ben', 'Cleo', 'Dana', 'Emil']) T.spielerHinzufuegen(t, n);
+  assert.throws(() => T.spielerHinzufuegen(t, ' anna '), /schon eingetragen/);
+  assert.throws(() => T.starten(t), /2 Teams/);
+  assert.equal(t.spiele.length, 0);
+});
+
+test('nächstes Spiel eines Teams: läuft oder Platz in der Warteschlange', () => {
+  const t = T.neuesTurnier();
+  ['A', 'B', 'C', 'D'].forEach(n => T.teamHinzufuegen(t, n, n));
+  T.starten(t, () => 0.5);
+  const [erstes, zweites] = T.offen(t);
+  const frei = ['A', 'B', 'C', 'D'].find(id => !T.teamsVon(t, erstes).includes(id));
+  T.spielStarten(t, erstes.id, Date.now());
+  assert.equal(T.naechstesSpiel(t, erstes.a).laeuft, true);
+  const n = T.naechstesSpiel(t, frei);
+  assert.equal(n.laeuft, false);
+  assert.equal(n.s.id, T.offen(t).find(s => T.teamsVon(t, s).includes(frei)).id);
+  assert.ok(zweites);
+});

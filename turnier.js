@@ -6,7 +6,7 @@ const GRUPPEN_NAMEN = 'ABCD';
 const KO_RUNDEN = { VF: 'Viertelfinale', HF: 'Halbfinale', F: 'Finale' };
 
 export function neuesTurnier() {
-  return { name: "Big B's Bierpong Battle", tische: 1, spielzeitMin: 20, teams: [], gruppen: [], spiele: [], los: [] };
+  return { name: "Big B's Bierpong Battle", tische: 1, spielzeitMin: 20, losen: false, teamgroesse: 2, spieler: [], teams: [], gruppen: [], spiele: [], los: [] };
 }
 
 export function gruppenAnzahl(n) {
@@ -41,16 +41,48 @@ function pruefeName(t, name, eigeneId) {
   return name;
 }
 
+// ---------- Spieler (Modus "Teams losen", nur vor dem Start) ----------
+
+export function spielerHinzufuegen(t, name) {
+  name = String(name ?? '').trim();
+  if (!name) throw new Error('Bitte einen Namen eingeben.');
+  if (name.length > 20) throw new Error('Name ist zu lang (max. 20 Zeichen).');
+  t.spieler ??= [];
+  if (t.spieler.some(n => n.toLowerCase() === name.toLowerCase())) throw new Error(`„${name}“ ist schon eingetragen.`);
+  t.spieler.push(name);
+}
+
+export function spielerLoeschen(t, name) {
+  t.spieler = t.spieler.filter(n => n !== name);
+}
+
+/** Wie viele Teams aus n Spielern entstehen; Übrige kommen in bestehende Teams. */
+export const losTeams = (n, groesse) => Math.floor(n / groesse);
+
+/** Teams aus den Spielern losen; übrige Spieler machen zufällige Teams eine Person größer. */
+export function teamsLosen(t, zufall = Math.random) {
+  const k = t.teamgroesse, sp = mischen([...t.spieler], zufall), n = losTeams(sp.length, k);
+  if (n < 3 || n > 16) throw new Error(`Mit ${sp.length} Spielern und Teams zu ${k} entstehen ${n} Teams, gebraucht werden 3 bis 16.`);
+  const teams = Array.from({ length: n }, (_, i) => sp.slice(i * k, i * k + k));
+  sp.slice(n * k).forEach((name, i) => teams[i].push(name)); // sp ist gemischt, also trifft es zufällige Teams
+  t.teams = teams.map(g => ({ id: crypto.randomUUID().slice(0, 8), name: g.length > 1 ? `${g.slice(0, -1).join(', ')} & ${g.at(-1)}` : g[0], spieler: g }));
+}
+
+function mischen(a, zufall) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(zufall() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 // ---------- Start: Gruppen auslosen, Spielplan erzeugen ----------
 
 export function starten(t, zufall = Math.random) {
   if (gestartet(t)) throw new Error('Das Turnier läuft schon.');
-  const ids = t.teams.map(x => x.id);
+  if (t.losen) teamsLosen(t, zufall);
+  const ids = mischen(t.teams.map(x => x.id), zufall);
   const g = gruppenAnzahl(ids.length);
-  for (let i = ids.length - 1; i > 0; i--) {
-    const j = Math.floor(zufall() * (i + 1));
-    [ids[i], ids[j]] = [ids[j], ids[i]];
-  }
   t.los = ids; // die ausgeloste Reihenfolge entscheidet auch den letzten Tie-Break "Los"
   t.gruppen = Array.from({ length: g }, (_, i) => ({ name: GRUPPEN_NAMEN[i], teams: [] }));
   ids.forEach((id, i) => t.gruppen[i % g].teams.push(id));
@@ -140,6 +172,17 @@ export function champion(t) {
 /** Noch nicht gestartete Spiele in Spielplan-Reihenfolge. */
 export const offen = t => t.spiele.filter(s => s.start == null && !gespielt(s));
 
+/** Team eines Spielers (Losmodus) oder Team per id. */
+export const teamVon = (t, ich) => t.teams.find(x => x.id === ich || x.spieler?.includes(ich)) ?? null;
+
+/** Wann spielt ein Team als Nächstes? {s, laeuft} bzw. {s, vorher: Spiele davor in der Warteschlange} oder null. */
+export function naechstesSpiel(t, teamId) {
+  const jetzt = laufend(t).find(s => teamsVon(t, s).includes(teamId));
+  if (jetzt) return { s: jetzt, laeuft: true };
+  const warte = offen(t), i = warte.findIndex(s => teamsVon(t, s).includes(teamId));
+  return i < 0 ? null : { s: warte[i], laeuft: false, vorher: i };
+}
+
 export function freierTisch(t) {
   const belegt = new Set(laufend(t).map(s => s.tisch));
   for (let i = 1; i <= t.tische; i++) if (!belegt.has(i)) return i;
@@ -187,6 +230,7 @@ export function ergebnis(t, id, becherA, becherB, sieger = null) {
 /** Zurück zur Team-Eingabe; Teams bleiben erhalten. */
 export function zuruecksetzen(t) {
   Object.assign(t, { gruppen: [], spiele: [], los: [] });
+  if (t.losen) t.teams = []; // beim nächsten Start werden auch die Teams neu gelost
 }
 
 // ---------- Tabelle ----------

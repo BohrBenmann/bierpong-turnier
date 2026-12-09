@@ -1,0 +1,12 @@
+{
+  "name": "Big B's Bierpong Battle",
+  "short_name": "Bierpong",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#1b1410",
+  "theme_color": "#1b1410",
+  "icons": [
+    { "src": "ball.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "ball.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

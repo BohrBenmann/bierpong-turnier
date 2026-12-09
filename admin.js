@@ -98,18 +98,31 @@ function vorschau(n) {
 }
 
 function vorbereitungHtml() {
-  const n = t.teams.length;
+  const losen = !!t.losen, spieler = t.spieler ?? [];
+  const n = losen ? T.losTeams(spieler.length, t.teamgroesse) : t.teams.length;
+  const rest = losen ? spieler.length - n * t.teamgroesse : 0;
+  const liste = losen
+    ? spieler.map(name => `<div class="zeile"><span class="teams">${UI.esc(name)}</span>
+        <button class="knopf leise" data-aktion="spieler-loeschen" data-name="${UI.esc(name)}">Löschen</button></div>`)
+    : t.teams.map(x => `<div class="zeile">
+        <input class="feld teams" data-umbenennen="${x.id}" value="${UI.esc(x.name)}" maxlength="30">
+        <button class="knopf leise" data-aktion="loeschen" data-id="${x.id}">Löschen</button></div>`);
   return `<h2>Einstellungen</h2>${einstellungenHtml()}
-    <h2>Teams (${n})</h2>
+    <h2>Teilnehmer</h2>
+    <div class="tabs" role="radiogroup" aria-label="Wie entstehen die Teams?">
+      <button class="tab ${losen ? '' : 'aktiv'}" role="radio" aria-checked="${!losen}" data-aktion="modus" data-wert="">Teams eintragen</button>
+      <button class="tab ${losen ? 'aktiv' : ''}" role="radio" aria-checked="${losen}" data-aktion="modus" data-wert="1">Spieler eintragen, Teams losen</button>
+    </div>
+    ${losen ? `<div class="formular" style="margin-top:14px"><label>Spieler pro Team
+      <select class="feld" id="teamgroesse">${[1, 2, 3, 4].map(k => `<option ${k === t.teamgroesse ? 'selected' : ''}>${k}</option>`).join('')}</select></label></div>` : ''}
+    <h3 style="margin-top:20px">${losen ? `Spieler (${spieler.length})` : `Teams (${n})`}</h3>
     <form id="neu" class="formular" style="margin-bottom:12px">
-      <input class="feld" id="teamname" placeholder="Teamname" maxlength="30" required>
+      <input class="feld" id="teamname" placeholder="${losen ? 'Name' : 'Teamname'}" maxlength="${losen ? 20 : 30}" required>
       <button class="knopf">Hinzufügen</button>
     </form>
-    ${n ? `<div class="liste">${t.teams.map(x => `<div class="zeile">
-      <input class="feld teams" data-umbenennen="${x.id}" value="${UI.esc(x.name)}" maxlength="30">
-      <button class="knopf leise" data-aktion="loeschen" data-id="${x.id}">Löschen</button></div>`).join('')}</div>` : ''}
-    <p class="hinweis">${vorschau(n)}</p>
-    <button class="knopf" data-aktion="starten" ${n < 3 || n > 16 ? 'disabled' : ''}>Gruppen auslosen und Turnier starten</button>`;
+    ${liste.length ? `<div class="liste">${liste.join('')}</div>` : ''}
+    <p class="hinweis">${losen && spieler.length ? `${spieler.length} Spieler → ${n} Teams zu ${t.teamgroesse}${rest ? `, ${rest} ${rest === 1 ? 'Team bekommt' : 'Teams bekommen'} eine Person mehr` : ''}.<br>` : ''}${vorschau(n)}</p>
+    <button class="knopf" data-aktion="starten" ${n < 3 || n > 16 ? 'disabled' : ''}>${losen ? 'Teams und Gruppen auslosen, Turnier starten' : 'Gruppen auslosen und Turnier starten'}</button>`;
 }
 
 function becherAuswahl(seite, wert) {
@@ -194,8 +207,10 @@ app.addEventListener('click', e => {
   const id = knopf.dataset.id;
   switch (knopf.dataset.aktion) {
     case 'loeschen': return aktion(() => T.teamLoeschen(t, id));
+    case 'spieler-loeschen': return aktion(() => T.spielerLoeschen(t, knopf.dataset.name));
+    case 'modus': return aktion(() => { t.losen = !!knopf.dataset.wert; t.teamgroesse ??= 2; t.spieler ??= []; });
     case 'starten':
-      if (confirm('Gruppen jetzt auslosen? Danach können keine Teams mehr hinzugefügt oder gelöscht werden.')) aktion(() => T.starten(t));
+      if (confirm(t.losen ? 'Teams und Gruppen jetzt auslosen? Danach kann niemand mehr dazukommen.' : 'Gruppen jetzt auslosen? Danach können keine Teams mehr hinzugefügt oder gelöscht werden.')) aktion(() => T.starten(t));
       return;
     case 'starten-spiel': return aktion(() => T.spielStarten(t, id));
     case 'abbrechen':
@@ -212,7 +227,7 @@ app.addEventListener('click', e => {
     case 'korrigieren': bearbeite = id; return zeichnen();
     case 'korrektur-abbrechen': bearbeite = null; return zeichnen();
     case 'neu-auslosen':
-      if (confirm('Alle Spiele und Ergebnisse löschen und zurück zur Team-Eingabe? Die Teams bleiben erhalten.')) aktion(() => T.zuruecksetzen(t));
+      if (confirm(t.losen ? 'Alle Spiele und Ergebnisse löschen? Die Spieler bleiben, beim nächsten Start werden die Teams neu gelost.' : 'Alle Spiele und Ergebnisse löschen und zurück zur Team-Eingabe? Die Teams bleiben erhalten.')) aktion(() => T.zuruecksetzen(t));
       return;
     case 'alles-loeschen':
       if (confirm('Wirklich ALLES löschen, auch alle Teams?')) aktion(() => { t = T.neuesTurnier(); });
@@ -224,7 +239,7 @@ app.addEventListener('submit', e => {
   if (e.target.id !== 'neu') return;
   e.preventDefault();
   const feld = document.getElementById('teamname');
-  aktion(() => T.teamHinzufuegen(t, feld.value)).then(() => document.getElementById('teamname')?.focus());
+  aktion(() => (t.losen ? T.spielerHinzufuegen(t, feld.value) : T.teamHinzufuegen(t, feld.value))).then(() => document.getElementById('teamname')?.focus());
 });
 
 app.addEventListener('change', e => {
@@ -232,6 +247,7 @@ app.addEventListener('change', e => {
   if (el.dataset.umbenennen) return aktion(() => T.teamUmbenennen(t, el.dataset.umbenennen, el.value));
   if (el.id === 'name') return aktion(() => { t.name = el.value.trim().slice(0, 40) || T.neuesTurnier().name; });
   if (el.id === 'tische') return aktion(() => { t.tische = Number(el.value); });
+  if (el.id === 'teamgroesse') return aktion(() => { t.teamgroesse = Number(el.value); });
   if (el.id === 'zeit') return aktion(() => {
     const m = Number(el.value);
     if (!Number.isInteger(m) || m < 5 || m > 60) throw new Error('Spielzeit zwischen 5 und 60 Minuten.');

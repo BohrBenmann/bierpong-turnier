@@ -14,7 +14,7 @@ export function nameHtml(name) {
 
 /** Wo steht das Turnier gerade? */
 export function standText(t) {
-  if (!T.gestartet(t)) return `${t.teams.length} Teams · Auslosung steht noch aus`;
+  if (!T.gestartet(t)) return `${t.losen ? `${(t.spieler ?? []).length} Spieler` : `${t.teams.length} Teams`} · Auslosung steht noch aus`;
   if (T.champion(t)) return `Turnier beendet · ${t.spiele.length} Spiele`;
   const gespielt = t.spiele.filter(T.gespielt).length;
   const phase = t.spiele.some(s => !s.ko && !T.gespielt(s)) ? 'Gruppenphase' : (T.laufend(t)[0] ?? T.offen(t)[0])?.runde;

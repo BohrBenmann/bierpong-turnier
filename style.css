@@ -201,3 +201,11 @@ h3 { font-size: 17px; letter-spacing: .06em; color: var(--schaum); margin-bottom
   .glas .bier i { display: none; }
   .glas .bier, .champion .glas .bier::before, .champion .glas .bier::after { transition: none; animation: none; }
 }
+
+/* "Wer bist du?" */
+.ich { margin-top: 20px; background: var(--flaeche); border-radius: var(--radius); padding: 14px 16px; }
+.ich.dran { box-shadow: inset 0 0 0 2px var(--bernstein); }
+.ich-wahl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--neben); font-size: 14px; }
+.ich-wahl select { flex: 1; min-width: 180px; color: var(--schaum); }
+.ich-status { margin-top: 10px; font-size: 16px; }
+.ich-status b { color: var(--bernstein); }
