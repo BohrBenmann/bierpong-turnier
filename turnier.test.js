@@ -1,0 +1,155 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from './turnier.js';
+
+function turnier(n) {
+  const t = T.neuesTurnier();
+  for (let i = 1; i <= n; i++) T.teamHinzufuegen(t, `Team ${i}`, `t${i}`);
+  T.starten(t, () => 0.5);
+  return t;
+}
+
+// Spielt das nächste startbare Spiel mit dem gegebenen Ergebnis.
+function spiele(t, a, b, sieger) {
+  const s = T.offen(t).find(x => T.startbar(t, x));
+  assert.ok(s, 'kein startbares Spiel');
+  T.spielStarten(t, s.id, 0);
+  const teams = T.teamsVon(t, s);
+  T.ergebnis(t, s.id, a, b, sieger === undefined ? undefined : teams[sieger]);
+  return s;
+}
+
+test('Gruppenanzahl passt sich der Teamzahl an', () => {
+  assert.deepEqual([3, 5, 6, 10, 11, 16].map(T.gruppenAnzahl), [1, 1, 2, 2, 4, 4]);
+  assert.throws(() => T.gruppenAnzahl(2));
+  assert.throws(() => T.gruppenAnzahl(17));
+});
+
+test('jede Gruppe spielt jeder gegen jeden, niemand zweimal direkt hintereinander', () => {
+  for (let n = 3; n <= 16; n++) {
+    const t = turnier(n);
+    const gruppenSpiele = t.spiele.filter(s => !s.ko);
+    const erwartet = t.gruppen.reduce((sum, g) => sum + (g.teams.length * (g.teams.length - 1)) / 2, 0);
+    assert.equal(gruppenSpiele.length, erwartet, `n=${n}`);
+    const paare = new Set(gruppenSpiele.map(s => [s.a, s.b].sort().join('-')));
+    assert.equal(paare.size, erwartet, `doppelte Paarung bei n=${n}`);
+    if (n >= 6) // bei 1 Gruppe mit 3 Teams lässt es sich nicht vermeiden
+      for (let i = 1; i < gruppenSpiele.length; i++) {
+        const vorher = [gruppenSpiele[i - 1].a, gruppenSpiele[i - 1].b];
+        assert.ok(!vorher.includes(gruppenSpiele[i].a) && !vorher.includes(gruppenSpiele[i].b), `n=${n}, Spiel ${i}`);
+      }
+  }
+});
+
+test('7 Teams: 2 Gruppen (4+3), 9 Gruppenspiele, Halbfinale, Finale', () => {
+  const t = turnier(7);
+  assert.deepEqual(t.gruppen.map(g => g.teams.length), [4, 3]);
+  assert.equal(t.spiele.filter(s => !s.ko).length, 9);
+  assert.deepEqual(t.spiele.filter(s => s.ko).map(s => s.id), ['HF1', 'HF2', 'F']);
+});
+
+// Trägt das Gruppenspiel zwischen a und b ein (egal in welcher Reihenfolge es im Plan steht).
+function setze(t, a, b, ba, bb) {
+  const s = t.spiele.find(x => !x.ko && ((x.a === a && x.b === b) || (x.a === b && x.b === a)));
+  T.spielStarten(t, s.id, 0);
+  s.a === a ? T.ergebnis(t, s.id, ba, bb) : T.ergebnis(t, s.id, bb, ba);
+}
+const reihe = (t, g = 'A') => T.tabelle(t, g).map(r => r.id);
+
+test('Tabelle: Punkte 2/1/0 entscheiden zuerst', () => {
+  const t = turnier(3);
+  setze(t, 't1', 't2', 6, 2);
+  setze(t, 't1', 't3', 3, 3); // Remis
+  setze(t, 't2', 't3', 6, 5);
+  const tab = T.tabelle(t, 'A');
+  assert.deepEqual(tab.map(r => [r.id, r.punkte]), [['t1', 3], ['t2', 2], ['t3', 1]]);
+  assert.deepEqual(tab.map(r => r.diff), [4, -3, -1]);
+});
+
+test('Tabelle: bei Punktgleichheit Becherdifferenz vor Los', () => {
+  const t = turnier(3);
+  t.los = ['t3', 't2', 't1']; // Los würde t3 vorne sehen
+  setze(t, 't1', 't2', 6, 0);
+  setze(t, 't2', 't3', 6, 0);
+  setze(t, 't3', 't1', 6, 5);
+  assert.deepEqual(reihe(t), ['t1', 't2', 't3']); // Diff +5, 0, -5
+});
+
+test('Tabelle: bei kompletter Gleichheit direkter Vergleich, dann Los', () => {
+  const t = turnier(4);
+  t.los = ['t1', 't2', 't3', 't4'];
+  setze(t, 't2', 't1', 6, 5); // t2 schlägt t1 direkt
+  setze(t, 't1', 't3', 6, 5);
+  setze(t, 't1', 't4', 6, 4);
+  setze(t, 't2', 't3', 6, 4);
+  setze(t, 't2', 't4', 5, 6);
+  setze(t, 't3', 't4', 6, 0);
+  // t1 und t2: je 4 Punkte, 17:15 Becher -> direkter Vergleich: t2 vor t1, obwohl t1 das bessere Los hat
+  assert.deepEqual(reihe(t).slice(0, 2), ['t2', 't1']);
+
+  const u = turnier(3);
+  u.los = ['t3', 't1', 't2'];
+  setze(u, 't1', 't2', 6, 0);
+  setze(u, 't2', 't3', 6, 0);
+  setze(u, 't3', 't1', 6, 0); // Kreis: alles gleich, auch im direkten Vergleich
+  assert.deepEqual(reihe(u), ['t3', 't1', 't2']);
+});
+
+test('K.-o.: Teams stehen erst nach der Gruppenphase fest, Sieger rückt weiter', () => {
+  const t = turnier(7);
+  const hf1 = T.spielById(t, 'HF1');
+  assert.deepEqual(T.teamsVon(t, hf1), [null, null]);
+  while (T.offen(t).some(s => !s.ko)) spiele(t, 6, 2);
+  const [a1, b2] = T.teamsVon(t, hf1);
+  assert.equal(a1, T.tabelle(t, 'A')[0].id);
+  assert.equal(b2, T.tabelle(t, 'B')[1].id);
+  spiele(t, 6, 4);                // HF1: Team A gewinnt
+  spiele(t, 3, 3, 1);             // HF2: Gleichstand, Sudden Death für Team B
+  assert.equal(T.teamsVon(t, T.spielById(t, 'F'))[0], a1);
+  assert.equal(T.teamsVon(t, T.spielById(t, 'F'))[1], T.teamsVon(t, T.spielById(t, 'HF2'))[1]);
+  assert.equal(T.champion(t), null);
+  spiele(t, 2, 6);
+  assert.equal(T.champion(t), T.teamsVon(t, T.spielById(t, 'F'))[1]);
+});
+
+test('K.-o.-Gleichstand ohne Sieger wird abgelehnt, in der Gruppe ist er ein Remis', () => {
+  const t = turnier(3);
+  const g = T.offen(t)[0];
+  T.spielStarten(t, g.id, 0);
+  T.ergebnis(t, g.id, 2, 2);
+  assert.equal(T.siegerVon(t, g), null);
+  while (T.offen(t).some(s => !s.ko)) spiele(t, 6, 0);
+  T.spielStarten(t, 'F', 0);
+  assert.throws(() => T.ergebnis(t, 'F', 4, 4), /Sudden-Death/);
+});
+
+test('2 Tische: kein Team spielt an zwei Tischen gleichzeitig', () => {
+  const t = turnier(7);
+  t.tische = 2;
+  for (let runde = 0; runde < 5; runde++) {
+    const gestartet = [];
+    let s;
+    while ((s = T.offen(t).find(x => T.startbar(t, x)))) { T.spielStarten(t, s.id, 0); gestartet.push(s); }
+    const teams = gestartet.flatMap(x => T.teamsVon(t, x));
+    assert.equal(new Set(teams).size, teams.length);
+    assert.ok(gestartet.length <= 2);
+    for (const x of gestartet) T.ergebnis(t, x.id, 6, 1);
+  }
+});
+
+test('Ergebnis nicht mehr änderbar, sobald die nächste Runde läuft', () => {
+  const t = turnier(6);
+  const erstes = T.offen(t)[0];
+  while (T.offen(t).some(s => !s.ko)) spiele(t, 6, 2);
+  T.ergebnis(t, erstes.id, 5, 6); // Korrektur vor dem K.-o. geht
+  T.spielStarten(t, 'HF1', 0);
+  assert.throws(() => T.ergebnis(t, erstes.id, 6, 0), /nicht mehr änderbar/);
+});
+
+test('Teamnamen werden geprüft', () => {
+  const t = T.neuesTurnier();
+  T.teamHinzufuegen(t, 'Die Becherbande', 'x');
+  assert.throws(() => T.teamHinzufuegen(t, '  die becherbande '), /gibt es schon/);
+  assert.throws(() => T.teamHinzufuegen(t, '   '), /Teamnamen/);
+  assert.throws(() => T.ergebnis(turnier(3), 'G1', 7, 0));
+});

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bierpong-Turnier</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><div class="innen"><h1>Bierpong</h1><span class="titel" id="titel"></span><span class="stand" id="stand"></span></div></header>
+  <main id="app"><p class="leer">Lädt …</p></main>
+  <script type="module">
+    import * as T from './turnier.js';
+    import * as UI from './ui.js';
+    import { laden } from './store.js';
+
+    const app = document.getElementById('app');
+    let t = null, zuletzt = '', filter = null, fehler = false;
+
+    function zeichnen() {
+      if (!t) return (app.innerHTML = '<p class="leer">Noch kein Turnier angelegt.</p>');
+      document.getElementById('titel').textContent = t.name;
+      document.title = t.name;
+      if (!T.gestartet(t)) {
+        app.innerHTML = `<h2>Gleich geht's los</h2><p class="leer">Die Gruppen werden gerade ausgelost.</p>
+          <h2>Teams (${t.teams.length})</h2><div class="liste">${t.teams.map(x => `<div class="zeile">${UI.esc(x.name)}</div>`).join('')}</div>`;
+        return;
+      }
+      const naechste = T.offen(t).slice(0, 4);
+      const liste = t.spiele.filter(s => !filter || T.teamsVon(t, s).includes(filter));
+      app.innerHTML = `${UI.championHtml(t)}
+        <h2>Jetzt läuft</h2>${UI.laufendeHtml(t)}
+        <h2>Als Nächstes</h2>
+        ${naechste.length ? `<div class="liste">${naechste.map(s => {
+          const [a, b] = UI.teamsHtml(t, s);
+          return `<div class="zeile"><span class="runde">${UI.esc(s.runde)}</span><span class="teams">${a} <span class="vs">vs</span> ${b}</span></div>`;
+        }).join('')}</div>` : '<p class="leer">Keine weiteren Spiele angesetzt.</p>'}
+        <h2>Gruppen</h2>${UI.tabellenHtml(t, true)}
+        <h2>K.-o.-Runde</h2>${UI.koHtml(t)}
+        <h2 id="spiele">Alle Spiele</h2>
+        <div class="tabs"><button class="tab ${filter ? '' : 'aktiv'}" data-team="">Alle</button>
+          ${t.teams.map(x => `<button class="tab ${filter === x.id ? 'aktiv' : ''}" data-team="${x.id}">${UI.esc(x.name)}</button>`).join('')}</div>
+        <div class="liste" style="margin-top:12px">${liste.map(s => {
+          const [a, b] = UI.teamsHtml(t, s);
+          const status = T.gespielt(s) ? `<span class="ergebnis">${UI.ergebnisText(s)}</span>`
+            : s.start != null ? `<span class="status">läuft · Tisch ${s.tisch}</span>` : '<span class="status">offen</span>';
+          return `<div class="zeile"><span class="runde">${UI.esc(s.runde)}</span><span class="teams">${a} <span class="vs">vs</span> ${b}</span>${status}</div>`;
+        }).join('')}</div>`;
+      UI.uhrenAktualisieren();
+    }
+
+    async function aktualisieren() {
+      try {
+        const neu = await laden();
+        fehler = false;
+        const text = JSON.stringify(neu);
+        if (text !== zuletzt) { zuletzt = text; t = neu; zeichnen(); }
+        document.getElementById('stand').textContent = `Stand: ${new Date().toLocaleTimeString('de-DE')}`;
+      } catch {
+        if (!fehler) document.getElementById('stand').textContent = 'Keine Verbindung – versuche es weiter …';
+        fehler = true;
+      }
+    }
+
+    app.addEventListener('click', e => {
+      const knopf = e.target.closest('[data-team]');
+      if (!knopf) return;
+      filter = knopf.dataset.team || null;
+      zeichnen();
+      document.getElementById('spiele').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    aktualisieren();
+    setInterval(aktualisieren, 3000);
+    setInterval(UI.uhrenAktualisieren, 1000);
+  </script>
+</body>
+</html>

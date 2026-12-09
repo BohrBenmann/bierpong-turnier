@@ -1,0 +1,230 @@
+// Reine Turnierlogik ohne DOM und ohne Speicher. Genutzt von admin.html, index.html und den Tests.
+// Alle Funktionen arbeiten auf einem einfachen JSON-Objekt (dem "Turnier" t), das 1:1 gespeichert wird.
+
+export const BECHER = 6;
+const GRUPPEN_NAMEN = 'ABCD';
+const KO_RUNDEN = { VF: 'Viertelfinale', HF: 'Halbfinale', F: 'Finale' };
+
+export function neuesTurnier() {
+  return { name: 'Bierpong-Turnier', tische: 1, spielzeitMin: 20, teams: [], gruppen: [], spiele: [], los: [] };
+}
+
+export function gruppenAnzahl(n) {
+  if (n < 3 || n > 16) throw new Error('Es werden 3 bis 16 Teams gebraucht.');
+  return n <= 5 ? 1 : n <= 10 ? 2 : 4;
+}
+
+export const gestartet = t => t.spiele.length > 0;
+
+// ---------- Teams (nur vor dem Start) ----------
+
+export function teamHinzufuegen(t, name, id = crypto.randomUUID().slice(0, 8)) {
+  t.teams.push({ id, name: pruefeName(t, name) });
+  return id;
+}
+
+export function teamUmbenennen(t, id, name) {
+  t.teams.find(x => x.id === id).name = pruefeName(t, name, id);
+}
+
+export function teamLoeschen(t, id) {
+  if (gestartet(t)) throw new Error('Nach dem Start können keine Teams mehr gelöscht werden.');
+  t.teams = t.teams.filter(x => x.id !== id);
+}
+
+function pruefeName(t, name, eigeneId) {
+  name = String(name ?? '').trim();
+  if (!name) throw new Error('Bitte einen Teamnamen eingeben.');
+  if (name.length > 30) throw new Error('Teamname ist zu lang (max. 30 Zeichen).');
+  if (t.teams.some(x => x.id !== eigeneId && x.name.toLowerCase() === name.toLowerCase()))
+    throw new Error(`Den Namen „${name}“ gibt es schon.`);
+  return name;
+}
+
+// ---------- Start: Gruppen auslosen, Spielplan erzeugen ----------
+
+export function starten(t, zufall = Math.random) {
+  if (gestartet(t)) throw new Error('Das Turnier läuft schon.');
+  const ids = t.teams.map(x => x.id);
+  const g = gruppenAnzahl(ids.length);
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = Math.floor(zufall() * (i + 1));
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+  }
+  t.los = ids; // die ausgeloste Reihenfolge entscheidet auch den letzten Tie-Break "Los"
+  t.gruppen = Array.from({ length: g }, (_, i) => ({ name: GRUPPEN_NAMEN[i], teams: [] }));
+  ids.forEach((id, i) => t.gruppen[i % g].teams.push(id));
+
+  const proGruppe = t.gruppen.map(gr => paarungen(gr.teams).map(([a, b]) => ({ gruppe: gr.name, a, b })));
+  const gemischt = [];
+  for (let i = 0; proGruppe.some(p => p[i]); i++) proGruppe.forEach(p => p[i] && gemischt.push(p[i]));
+
+  t.spiele = [
+    ...reihenfolge(gemischt).map((s, i) => spiel({ id: `G${i + 1}`, runde: `Gruppe ${s.gruppe}`, stufe: 0, ...s })),
+    ...koSpiele(g).map(spiel),
+  ];
+}
+
+const spiel = s => ({ tisch: null, start: null, becherA: null, becherB: null, sieger: null, ...s });
+
+function paarungen(teams) {
+  const p = [];
+  for (let i = 0; i < teams.length; i++) for (let j = i + 1; j < teams.length; j++) p.push([teams[i], teams[j]]);
+  return p;
+}
+
+// Gierig: als Nächstes das Spiel, dessen Teams am längsten Pause hatten -> niemand spielt zweimal direkt hintereinander.
+// Bei Gleichstand zuerst Teams mit vielen offenen Spielen, sonst bleiben am Ende nur Spiele derselben Teams übrig.
+function reihenfolge(spiele) {
+  const rest = [...spiele], aus = [], zuletzt = {}, offenProTeam = {};
+  for (const s of spiele) for (const id of [s.a, s.b]) offenProTeam[id] = (offenProTeam[id] ?? 0) + 1;
+  while (rest.length) {
+    let best = 0, bestPause = Infinity, bestOffen = -1;
+    rest.forEach((s, i) => {
+      const pause = Math.max(zuletzt[s.a] ?? -1, zuletzt[s.b] ?? -1);
+      const offen = offenProTeam[s.a] + offenProTeam[s.b];
+      if (pause < bestPause || (pause === bestPause && offen > bestOffen)) [best, bestPause, bestOffen] = [i, pause, offen];
+    });
+    const [s] = rest.splice(best, 1);
+    zuletzt[s.a] = zuletzt[s.b] = aus.length;
+    offenProTeam[s.a]--; offenProTeam[s.b]--;
+    aus.push(s);
+  }
+  return aus;
+}
+
+function koSpiele(g) {
+  const ko = (id, von) => ({ id, runde: KO_RUNDEN[id.replace(/\d/g, '')], stufe: { VF: 1, HF: 2, F: 3 }[id.replace(/\d/g, '')], ko: true, von });
+  if (g === 1) return [ko('F', ['A1', 'A2'])];
+  if (g === 2) return [ko('HF1', ['A1', 'B2']), ko('HF2', ['B1', 'A2']), ko('F', ['S:HF1', 'S:HF2'])];
+  return [
+    ko('VF1', ['A1', 'B2']), ko('VF2', ['C1', 'D2']), ko('VF3', ['B1', 'A2']), ko('VF4', ['D1', 'C2']),
+    ko('HF1', ['S:VF1', 'S:VF2']), ko('HF2', ['S:VF3', 'S:VF4']), ko('F', ['S:HF1', 'S:HF2']),
+  ];
+}
+
+// ---------- Abfragen ----------
+
+export const spielById = (t, id) => t.spiele.find(s => s.id === id);
+export const gespielt = s => s.becherA != null;
+export const laufend = t => t.spiele.filter(s => s.start != null && !gespielt(s));
+
+/** [teamIdA, teamIdB]; im K.-o. null, solange die Quelle noch nicht feststeht. */
+export function teamsVon(t, s) {
+  return s.ko ? s.von.map(q => quelle(t, q)) : [s.a, s.b];
+}
+
+function quelle(t, q) {
+  if (q.startsWith('S:')) return siegerVon(t, spielById(t, q.slice(2)));
+  const gruppe = q[0];
+  return gruppeFertig(t, gruppe) ? tabelle(t, gruppe)[Number(q.slice(1)) - 1].id : null;
+}
+
+export function quellenText(q) {
+  return q.startsWith('S:') ? `Sieger ${q.slice(2)}` : `${q.slice(1)}. Gruppe ${q[0]}`;
+}
+
+export function siegerVon(t, s) {
+  if (!gespielt(s)) return null;
+  const [a, b] = teamsVon(t, s);
+  return s.becherA > s.becherB ? a : s.becherA < s.becherB ? b : s.sieger;
+}
+
+export const gruppeFertig = (t, name) => t.spiele.filter(s => s.gruppe === name).every(gespielt);
+
+export function champion(t) {
+  const f = spielById(t, 'F');
+  return f ? siegerVon(t, f) : null;
+}
+
+/** Noch nicht gestartete Spiele in Spielplan-Reihenfolge. */
+export const offen = t => t.spiele.filter(s => s.start == null && !gespielt(s));
+
+export function freierTisch(t) {
+  const belegt = new Set(laufend(t).map(s => s.tisch));
+  for (let i = 1; i <= t.tische; i++) if (!belegt.has(i)) return i;
+  return null;
+}
+
+/** Kann jetzt angepfiffen werden: beide Teams stehen fest, keins spielt gerade, ein Tisch ist frei. */
+export function startbar(t, s) {
+  const teams = teamsVon(t, s);
+  if (s.start != null || gespielt(s) || teams.includes(null) || freierTisch(t) == null) return false;
+  const imSpiel = new Set(laufend(t).flatMap(x => teamsVon(t, x)));
+  return !teams.some(id => imSpiel.has(id));
+}
+
+/** Ergebnis darf nur geändert werden, solange keine spätere Runde begonnen hat. */
+export const korrigierbar = (t, s) => !t.spiele.some(x => x.stufe > s.stufe && (x.start != null || gespielt(x)));
+
+// ---------- Aktionen der Turnierleitung ----------
+
+export function spielStarten(t, id, jetzt = Date.now()) {
+  const s = spielById(t, id);
+  if (!startbar(t, s)) throw new Error('Dieses Spiel kann gerade nicht gestartet werden.');
+  s.tisch = freierTisch(t);
+  s.start = jetzt;
+}
+
+export function spielAbbrechen(t, id) {
+  const s = spielById(t, id);
+  if (gespielt(s)) throw new Error('Das Spiel hat schon ein Ergebnis.');
+  s.start = s.tisch = null;
+}
+
+export function ergebnis(t, id, becherA, becherB, sieger = null) {
+  const s = spielById(t, id);
+  for (const b of [becherA, becherB])
+    if (!Number.isInteger(b) || b < 0 || b > BECHER) throw new Error(`Becher müssen zwischen 0 und ${BECHER} liegen.`);
+  if (gespielt(s) && !korrigierbar(t, s)) throw new Error('Die nächste Runde läuft schon – Ergebnis nicht mehr änderbar.');
+  if (s.start == null) throw new Error('Das Spiel wurde noch nicht gestartet.');
+  const teams = teamsVon(t, s);
+  if (s.ko && becherA === becherB && !teams.includes(sieger))
+    throw new Error('Gleichstand im K.-o.: Bitte den Sudden-Death-Sieger auswählen.');
+  Object.assign(s, { becherA, becherB, sieger: s.ko && becherA === becherB ? sieger : null });
+}
+
+/** Zurück zur Team-Eingabe; Teams bleiben erhalten. */
+export function zuruecksetzen(t) {
+  Object.assign(t, { gruppen: [], spiele: [], los: [] });
+}
+
+// ---------- Tabelle ----------
+
+export function tabelle(t, name) {
+  const gruppe = t.gruppen.find(g => g.name === name);
+  const spiele = t.spiele.filter(s => s.gruppe === name && gespielt(s));
+  const zeilen = werte(gruppe.teams, spiele);
+  const schluessel = z => `${z.punkte}|${z.diff}|${z.becher}`;
+  zeilen.sort((x, y) => y.punkte - x.punkte || y.diff - x.diff || y.becher - x.becher);
+
+  // Gleichstand -> direkter Vergleich (Mini-Tabelle nur der punktgleichen Teams), dann Los.
+  const aus = [];
+  for (let i = 0; i < zeilen.length;) {
+    let j = i;
+    while (j < zeilen.length && schluessel(zeilen[j]) === schluessel(zeilen[i])) j++;
+    const block = zeilen.slice(i, j);
+    if (block.length > 1) {
+      const ids = new Set(block.map(z => z.id));
+      const mini = Object.fromEntries(werte([...ids], spiele.filter(s => ids.has(s.a) && ids.has(s.b))).map(z => [z.id, z.punkte]));
+      block.sort((x, y) => mini[y.id] - mini[x.id] || t.los.indexOf(x.id) - t.los.indexOf(y.id));
+    }
+    aus.push(...block);
+    i = j;
+  }
+  return aus;
+}
+
+function werte(teamIds, spiele) {
+  const z = Object.fromEntries(teamIds.map(id => [id, { id, spiele: 0, s: 0, u: 0, n: 0, punkte: 0, becher: 0, gegen: 0, diff: 0 }]));
+  for (const s of spiele) {
+    const A = z[s.a], B = z[s.b];
+    A.spiele++; B.spiele++;
+    A.becher += s.becherA; A.gegen += s.becherB;
+    B.becher += s.becherB; B.gegen += s.becherA;
+    if (s.becherA > s.becherB) { A.s++; A.punkte += 2; B.n++; }
+    else if (s.becherA < s.becherB) { B.s++; B.punkte += 2; A.n++; }
+    else { A.u++; B.u++; A.punkte++; B.punkte++; }
+  }
+  return Object.values(z).map(r => ({ ...r, diff: r.becher - r.gegen }));
+}

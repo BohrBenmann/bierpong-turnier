@@ -1,0 +1,97 @@
+:root {
+  --akzent: #ec6a1f;
+  --akzent-hell: #fdeee4;
+  --text: #1f1f1f;
+  --grau: #8a8a8a;
+  --linie: #ececec;
+  --gruen: #2f8f4e;
+  --rot: #d23c3c;
+  --schmal: "Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: #fafafa; }
+main { max-width: 960px; margin: 0 auto; padding: 0 16px 48px; }
+h1, h2, h3 { font-family: var(--schmal); font-weight: 800; text-transform: uppercase; letter-spacing: .02em; margin: 0; }
+h2 { font-size: 20px; margin: 32px 0 12px; }
+h3 { font-size: 15px; color: var(--grau); margin-bottom: 8px; }
+button, input, select { font: inherit; }
+
+header { background: #fff; border-bottom: 1px solid var(--linie); }
+header .innen { max-width: 960px; margin: 0 auto; padding: 18px 16px; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+header h1 { color: var(--akzent); font-size: 30px; }
+header .titel { color: var(--grau); font-size: 14px; }
+header .stand { margin-left: auto; color: var(--grau); font-size: 13px; }
+
+.karten { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
+.karte { background: #fff; border: 1px solid var(--linie); border-radius: 10px; padding: 14px 16px; }
+.karte.live { border-color: var(--akzent); box-shadow: 0 0 0 3px var(--akzent-hell); }
+.karte-kopf { display: flex; justify-content: space-between; color: var(--grau); font-size: 13px; margin-bottom: 8px; }
+.paarung { display: flex; align-items: center; gap: 10px; font-size: 18px; flex-wrap: wrap; }
+.vs { color: var(--grau); font-size: 13px; }
+.uhr { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--akzent); font-size: 16px; }
+.uhr.abgelaufen { color: var(--rot); }
+
+.gruppen { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
+.tabelle { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--linie); border-radius: 10px; overflow: hidden; }
+.tabelle th { font-size: 11px; text-transform: uppercase; color: var(--grau); font-weight: 600; padding: 8px 6px; border-bottom: 1px solid var(--linie); }
+.tabelle td { padding: 9px 6px; border-bottom: 1px solid var(--linie); text-align: center; font-variant-numeric: tabular-nums; }
+.tabelle tr:last-child td { border-bottom: 0; }
+.tabelle .links { text-align: left; }
+.tabelle .punkte { font-weight: 700; color: var(--akzent); }
+.tabelle tr.weiter td:first-child { color: var(--akzent); font-weight: 700; }
+.hinweis, .leer { color: var(--grau); font-size: 13px; }
+.team-link { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; text-align: left; }
+.team-link:hover { color: var(--akzent); }
+
+.ko { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 4px; }
+.ko-runde { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 10px; }
+.ko-spiel { background: #fff; border: 1px solid var(--linie); border-radius: 10px; overflow: hidden; }
+.ko-spiel.live { border-color: var(--akzent); }
+.ko-team { display: flex; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid var(--linie); }
+.ko-team:last-of-type { border-bottom: 0; }
+.ko-team.sieger { font-weight: 700; background: var(--akzent-hell); }
+.ko-sd { font-size: 11px; color: var(--grau); text-align: right; padding: 2px 12px 6px; }
+.offen { color: var(--grau); font-style: italic; }
+
+.liste { background: #fff; border: 1px solid var(--linie); border-radius: 10px; }
+.zeile { display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--linie); flex-wrap: wrap; }
+.zeile:last-child { border-bottom: 0; }
+.zeile .runde { color: var(--grau); font-size: 12px; width: 90px; }
+.zeile .teams { flex: 1; min-width: 180px; }
+.zeile .ergebnis { font-weight: 700; font-variant-numeric: tabular-nums; }
+.zeile .status { color: var(--grau); font-size: 13px; }
+
+.champion { margin: 24px 0 0; padding: 18px; border-radius: 12px; background: var(--akzent); color: #fff; text-align: center; font-size: 26px; }
+.champion span { display: block; font-family: var(--schmal); text-transform: uppercase; font-size: 14px; opacity: .85; }
+.champion b { font-family: var(--schmal); text-transform: uppercase; font-size: 34px; }
+
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 16px; }
+.tab { border: 1px solid var(--linie); background: #fff; border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+.tab.aktiv { background: var(--akzent-hell); color: var(--akzent); border-color: var(--akzent); font-weight: 600; }
+
+/* Turnierleitung */
+.knopf { background: var(--akzent); color: #fff; border: 0; border-radius: 8px; padding: 9px 16px; cursor: pointer; font-weight: 600; }
+.knopf:disabled { opacity: .4; cursor: not-allowed; }
+.knopf.leise { background: #fff; color: var(--text); border: 1px solid var(--linie); }
+.knopf.gefahr { background: #fff; color: var(--rot); border: 1px solid var(--rot); }
+.feld { border: 1px solid #d8d8d8; border-radius: 8px; padding: 8px 10px; background: #fff; }
+.formular { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.formular label { color: var(--grau); font-size: 13px; }
+.eingabe { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+.becher-kopf { text-align: right; font-size: 11px; text-transform: uppercase; color: var(--grau); }
+.becher-zeile { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 5px 0; font-size: 17px; }
+.becher-zeile select { font-size: 18px; padding: 6px 8px; min-width: 64px; }
+.zeile[data-spiel] .becher-zeile { max-width: 420px; }
+.sd { margin-top: 10px; font-size: 13px; color: var(--grau); display: flex; gap: 12px; flex-wrap: wrap; }
+.meldung { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--rot); color: #fff; padding: 10px 16px; border-radius: 8px; max-width: 90vw; }
+.testmodus { background: #fff6d6; color: #7a5b00; text-align: center; font-size: 13px; padding: 6px; }
+
+.tabelle td { white-space: nowrap; }
+.tabelle td.links { white-space: normal; }
+@media (max-width: 480px) {
+  main { padding: 0 10px 40px; }
+  .tabelle th, .tabelle td { padding: 8px 4px; font-size: 14px; }
+  .tabelle th:nth-child(3), .tabelle td:nth-child(3) { display: none; } /* "Sp" weglassen, sonst zu eng */
+  .zeile .runde { width: auto; }
+  .ko { flex-direction: column; }
+}
