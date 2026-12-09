@@ -3,11 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bierpong-Turnier</title>
+  <title>Big B's Bierpong Battle</title>
+  <meta name="theme-color" content="#1b1410">
+  <link rel="icon" href="ball.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="ball.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header><div class="innen"><h1>Bierpong</h1><span class="titel" id="titel"></span><span class="stand" id="stand"></span></div></header>
+  <header class="kopf"><h1 id="titel">Big B's Bierpong Battle</h1><p class="stand" id="stand"></p><p class="verbindung" id="verbindung" role="status"></p></header>
   <main id="app"><p class="leer">Lädt …</p></main>
   <script type="module">
     import * as T from './turnier.js';
@@ -18,32 +21,35 @@
     let t = null, zuletzt = '', filter = null, fehler = false;
 
     function zeichnen() {
-      if (!t) return (app.innerHTML = '<p class="leer">Noch kein Turnier angelegt.</p>');
-      document.getElementById('titel').textContent = t.name;
+      if (!t) return (app.innerHTML = '<p class="leer" style="margin-top:28px">Hier gibt es noch kein Turnier. Der Gastgeber stellt bestimmt noch das Bier kalt.</p>');
+      document.getElementById('titel').innerHTML = UI.nameHtml(t.name);
+      document.getElementById('stand').textContent = UI.standText(t);
       document.title = t.name;
       if (!T.gestartet(t)) {
-        app.innerHTML = `<h2>Gleich geht's los</h2><p class="leer">Die Gruppen werden gerade ausgelost.</p>
-          <h2>Teams (${t.teams.length})</h2><div class="liste">${t.teams.map(x => `<div class="zeile">${UI.esc(x.name)}</div>`).join('')}</div>`;
+        app.innerHTML = `<section class="wartet">${UI.glasHtml(t, null)}<div><h2>Die Becher werden noch aufgestellt.</h2>
+          <p class="leer">Sobald die Gruppen ausgelost sind, stehen hier Spielplan und Tabellen.</p></div></section>
+          <h2>Gemeldete Teams (${t.teams.length})</h2>${t.teams.length ? `<div class="liste">${t.teams.map(x => `<div class="zeile">${UI.esc(x.name)}</div>`).join('')}</div>` : '<p class="leer">Noch keine. Wer traut sich zuerst?</p>'}`;
         return;
       }
       const naechste = T.offen(t).slice(0, 4);
       const liste = t.spiele.filter(s => !filter || T.teamsVon(t, s).includes(filter));
-      app.innerHTML = `${UI.championHtml(t)}
+      const ko = `<h2>K.-o.-Runde</h2>${UI.koHtml(t)}`;
+      app.innerHTML = (T.champion(t) ? `${UI.championHtml(t)}${ko}<h2>Gruppen</h2>${UI.tabellenHtml(t, true)}` : `
         <h2>Jetzt läuft</h2>${UI.laufendeHtml(t)}
         <h2>Als Nächstes</h2>
         ${naechste.length ? `<div class="liste">${naechste.map(s => {
           const [a, b] = UI.teamsHtml(t, s);
           return `<div class="zeile"><span class="runde">${UI.esc(s.runde)}</span><span class="teams">${a} <span class="vs">vs</span> ${b}</span></div>`;
-        }).join('')}</div>` : '<p class="leer">Keine weiteren Spiele angesetzt.</p>'}
+        }).join('')}</div>` : '<p class="leer">Nichts mehr angesetzt.</p>'}
         <h2>Gruppen</h2>${UI.tabellenHtml(t, true)}
-        <h2>K.-o.-Runde</h2>${UI.koHtml(t)}
+        ${ko}`) + `
         <h2 id="spiele">Alle Spiele</h2>
         <div class="tabs"><button class="tab ${filter ? '' : 'aktiv'}" data-team="">Alle</button>
           ${t.teams.map(x => `<button class="tab ${filter === x.id ? 'aktiv' : ''}" data-team="${x.id}">${UI.esc(x.name)}</button>`).join('')}</div>
         <div class="liste" style="margin-top:12px">${liste.map(s => {
           const [a, b] = UI.teamsHtml(t, s);
           const status = T.gespielt(s) ? `<span class="ergebnis">${UI.ergebnisText(s)}</span>`
-            : s.start != null ? `<span class="status">läuft · Tisch ${s.tisch}</span>` : '<span class="status">offen</span>';
+            : s.start != null ? `<span class="status laeuft">läuft · Tisch ${s.tisch}</span>` : '<span class="status">offen</span>';
           return `<div class="zeile"><span class="runde">${UI.esc(s.runde)}</span><span class="teams">${a} <span class="vs">vs</span> ${b}</span>${status}</div>`;
         }).join('')}</div>`;
       UI.uhrenAktualisieren();
@@ -55,9 +61,9 @@
         fehler = false;
         const text = JSON.stringify(neu);
         if (text !== zuletzt) { zuletzt = text; t = neu; zeichnen(); }
-        document.getElementById('stand').textContent = `Stand: ${new Date().toLocaleTimeString('de-DE')}`;
+        document.getElementById('verbindung').textContent = '';
       } catch {
-        if (!fehler) document.getElementById('stand').textContent = 'Keine Verbindung – versuche es weiter …';
+        if (!fehler) document.getElementById('verbindung').textContent = 'Keine Verbindung. Ich versuche es weiter …';
         fehler = true;
       }
     }

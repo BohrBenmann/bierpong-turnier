@@ -1,0 +1,378 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T20:40:00Z",
+  "title": "Design System: Eichstrich",
+  "extensions": {
+    "colorMeta": {
+      "holz": {
+        "role": "neutral",
+        "displayName": "Dunkles Holz",
+        "canonical": "#1b1410",
+        "tonalRamp": [
+          "#0b0806",
+          "#140f0c",
+          "#1b1410",
+          "#2a1f18",
+          "#3e2e22",
+          "#5c4636",
+          "#8a735f",
+          "#c9b9a6"
+        ]
+      },
+      "flaeche": {
+        "role": "neutral",
+        "displayName": "Theke",
+        "canonical": "#2a1f18",
+        "tonalRamp": [
+          "#140f0c",
+          "#1b1410",
+          "#2a1f18",
+          "#33261d",
+          "#4a382b",
+          "#6b5543",
+          "#9a846e",
+          "#d6c8b6"
+        ]
+      },
+      "flaeche-hoch": {
+        "role": "neutral",
+        "displayName": "Theke im Licht",
+        "canonical": "#33261d",
+        "tonalRamp": [
+          "#1b1410",
+          "#2a1f18",
+          "#33261d",
+          "#403025",
+          "#5a4535",
+          "#7c6450",
+          "#ab957f",
+          "#e0d3c2"
+        ]
+      },
+      "naht": {
+        "role": "neutral",
+        "displayName": "Naht",
+        "canonical": "#3e2e22",
+        "tonalRamp": [
+          "#1b1410",
+          "#2a1f18",
+          "#3e2e22",
+          "#524032",
+          "#6a5644",
+          "#8a7560",
+          "#b3a08a",
+          "#ddd0bf"
+        ]
+      },
+      "schaum": {
+        "role": "neutral",
+        "displayName": "Schaumweiß",
+        "canonical": "#f6efe1",
+        "tonalRamp": [
+          "#3d3529",
+          "#5e5446",
+          "#7f7464",
+          "#a19684",
+          "#c3b8a6",
+          "#ddd4c3",
+          "#f6efe1",
+          "#fdfaf3"
+        ]
+      },
+      "neben": {
+        "role": "neutral",
+        "displayName": "Nebentext",
+        "canonical": "#bba98f",
+        "tonalRamp": [
+          "#3a3226",
+          "#55493a",
+          "#71634f",
+          "#8f806b",
+          "#bba98f",
+          "#d0c1aa",
+          "#e3d8c6",
+          "#f4eee3"
+        ]
+      },
+      "bernstein": {
+        "role": "primary",
+        "displayName": "Bernstein",
+        "canonical": "#e8a317",
+        "tonalRamp": [
+          "#3d2803",
+          "#6b4606",
+          "#9a6409",
+          "#c97b0c",
+          "#e8a317",
+          "#f3b23c",
+          "#f8cf80",
+          "#fdedc9"
+        ]
+      },
+      "bernstein-hell": {
+        "role": "primary",
+        "displayName": "Bernstein hell",
+        "canonical": "#f3b23c",
+        "tonalRamp": [
+          "#3d2803",
+          "#6b4606",
+          "#9a6409",
+          "#c97b0c",
+          "#e8a317",
+          "#f3b23c",
+          "#f8cf80",
+          "#fdedc9"
+        ]
+      },
+      "bernstein-tief": {
+        "role": "primary",
+        "displayName": "Bernstein tief",
+        "canonical": "#c97b0c",
+        "tonalRamp": [
+          "#2e1d02",
+          "#523304",
+          "#784b07",
+          "#a0620a",
+          "#c97b0c",
+          "#e39a2e",
+          "#f2c071",
+          "#fbe6c2"
+        ]
+      },
+      "rot": {
+        "role": "secondary",
+        "displayName": "Ziegelrot",
+        "canonical": "#ff7a5c",
+        "tonalRamp": [
+          "#3d1209",
+          "#6a2214",
+          "#99331f",
+          "#c9462c",
+          "#ff7a5c",
+          "#ff9a83",
+          "#ffbcab",
+          "#ffe0d7"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Turniername im Kopf; Alliterations-Initialen in Bernstein."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Siegerzeile „Prost auf …!“ und Wartezustand."
+      },
+      "countdown": {
+        "displayName": "Countdown",
+        "purpose": "Restzeit in der Live-Karte (Turnierleitung 30 px)."
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "Abschnittsüberschriften in Nebentext."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Gruppen- und K.-o.-Rundennamen."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Turnierstand, Tisch/Runde, „Turniersieger“."
+      },
+      "team": {
+        "displayName": "Team",
+        "purpose": "Teamnamen in der Live-Karte."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Zeilen, Hinweise, Formulare."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Rundennamen, „gegen“/„vs“, Status."
+      },
+      "table-head": {
+        "displayName": "Table-head",
+        "purpose": "Tabellenköpfe."
+      }
+    },
+    "shadows": [
+      {
+        "name": "live-ring",
+        "value": "inset 0 0 0 2px var(--bernstein)",
+        "purpose": "Laufendes K.-o.-Spiel."
+      },
+      {
+        "name": "hairline",
+        "value": "inset 0 0 0 1px var(--naht)",
+        "purpose": "Leiser Knopf; Hover var(--neben); Gefahr in rgba(255,122,92,.5)."
+      },
+      {
+        "name": "meldung",
+        "value": "0 8px 24px rgba(0,0,0,.45)",
+        "purpose": "Nur die unten fixierte Meldung."
+      }
+    ],
+    "motion": [
+      {
+        "name": "fuellstand",
+        "value": "height 1s linear",
+        "purpose": "Bier sinkt sekündlich mit der Restzeit."
+      },
+      {
+        "name": "blase",
+        "value": "2.8s ease-in infinite",
+        "purpose": "Aufsteigende Bläschen im Glas."
+      },
+      {
+        "name": "ueberlaufen",
+        "value": "1.6s cubic-bezier(.2,.8,.2,1)",
+        "purpose": "Schaum läuft beim Turniersieger einmal über."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "Bläschen aus, Animationen und Übergänge aus."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "handy",
+        "value": "480px"
+      },
+      {
+        "name": "inhalt-max",
+        "value": "980px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Knopf",
+      "kind": "button",
+      "refersTo": "knopf",
+      "description": "Hauptaktion der Turnierleitung, z. B. „Ergebnis speichern“.",
+      "html": "<button class=\"ds-knopf\">Ergebnis speichern</button>",
+      "css": ":host{--holz:#1b1410;--flaeche:#2a1f18;--flaeche-hoch:#33261d;--naht:#3e2e22;--schaum:#f6efe1;--neben:#bba98f;--bernstein:#e8a317;--bernstein-hell:#f3b23c;--bernstein-tief:#c97b0c;--rot:#ff7a5c;--schmal:'Avenir Next Condensed','Roboto Condensed','Arial Narrow',sans-serif-condensed,sans-serif;--radius:14px}.ds-knopf{font:700 16px/1.45 -apple-system,system-ui,'Segoe UI',Roboto,sans-serif;background:var(--bernstein);color:var(--holz);border:0;border-radius:10px;padding:11px 18px;min-height:44px;cursor:pointer}.ds-knopf:hover{background:var(--bernstein-hell)}.ds-knopf:focus-visible{outline:2px solid var(--bernstein);outline-offset:2px}.ds-knopf:disabled{opacity:.35;cursor:not-allowed}"
+    },
+    {
+      "name": "Knopf leise",
+      "kind": "button",
+      "refersTo": "knopf-leise",
+      "description": "Nebenaktion wie „Abbrechen“.",
+      "html": "<button class=\"ds-knopf-leise\">Abbrechen</button>",
+      "css": ":host{--holz:#1b1410;--flaeche:#2a1f18;--flaeche-hoch:#33261d;--naht:#3e2e22;--schaum:#f6efe1;--neben:#bba98f;--bernstein:#e8a317;--bernstein-hell:#f3b23c;--bernstein-tief:#c97b0c;--rot:#ff7a5c;--schmal:'Avenir Next Condensed','Roboto Condensed','Arial Narrow',sans-serif-condensed,sans-serif;--radius:14px}.ds-knopf-leise{font:600 16px/1.45 -apple-system,system-ui,'Segoe UI',Roboto,sans-serif;background:transparent;color:var(--schaum);border:0;box-shadow:inset 0 0 0 1px var(--naht);border-radius:10px;padding:11px 18px;min-height:44px;cursor:pointer}.ds-knopf-leise:hover{box-shadow:inset 0 0 0 1px var(--neben)}.ds-knopf-leise:focus-visible{outline:2px solid var(--bernstein);outline-offset:2px}"
+    },
+    {
+      "name": "Knopf Gefahr",
+      "kind": "button",
+      "refersTo": "knopf-gefahr",
+      "description": "Zerstörende Aktion, abgesetzt in der Gefahrzone.",
+      "html": "<button class=\"ds-knopf-gefahr\">Turnier zurücksetzen</button>",
+      "css": ":host{--holz:#1b1410;--flaeche:#2a1f18;--flaeche-hoch:#33261d;--naht:#3e2e22;--schaum:#f6efe1;--neben:#bba98f;--bernstein:#e8a317;--bernstein-hell:#f3b23c;--bernstein-tief:#c97b0c;--rot:#ff7a5c;--schmal:'Avenir Next Condensed','Roboto Condensed','Arial Narrow',sans-serif-condensed,sans-serif;--radius:14px}.ds-knopf-gefahr{font:700 16px/1.45 -apple-system,system-ui,'Segoe UI',Roboto,sans-serif;background:transparent;color:var(--rot);border:0;box-shadow:inset 0 0 0 1px rgba(255,122,92,.5);border-radius:10px;padding:11px 18px;min-height:44px;cursor:pointer}.ds-knopf-gefahr:focus-visible{outline:2px solid var(--bernstein);outline-offset:2px}"
+    },
+    {
+      "name": "Feld",
+      "kind": "input",
+      "refersTo": "feld",
+      "description": "Eingabefeld mit Beschriftung darüber.",
+      "html": "<label class=\"ds-label\">Teamname<input class=\"ds-feld\" placeholder=\"z. B. Schaumschläger\"></label>",
+      "css": ":host{--holz:#1b1410;--flaeche:#2a1f18;--flaeche-hoch:#33261d;--naht:#3e2e22;--schaum:#f6efe1;--neben:#bba98f;--bernstein:#e8a317;--bernstein-hell:#f3b23c;--bernstein-tief:#c97b0c;--rot:#ff7a5c;--schmal:'Avenir Next Condensed','Roboto Condensed','Arial Narrow',sans-serif-condensed,sans-serif;--radius:14px}.ds-label{display:flex;flex-direction:column;gap:4px;font:400 13px -apple-system,system-ui,'Segoe UI',Roboto,sans-serif;color:var(--neben)}.ds-feld{font:400 16px/1.45 -apple-system,system-ui,'Segoe UI',Roboto,sans-serif;color:var(--schaum);background:var(--holz);border:1px solid var(--naht);border-radius:10px;padding:10px 12px;min-height:44px;caret-color:var(--bernstein)}.ds-feld:hover{border-color:var(--neben)}.ds-feld:focus-visible{outline:2px solid var(--bernstein);outline-offset:2px}.ds-feld::placeholder{color:#8f806b}"
+    },
+    {
+      "name": "Team-Filter",
+      "kind": "chip",
+      "refersTo": "tab",
+      "description": "Pillen zum Filtern der Spielliste nach Team.",
+      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab ds-tab-aktiv\">Alle</button><button class=\"ds-tab\">Kiezkicker</button><button class=\"ds-tab\">Nordlichter</button></div>",
+      "css": ":host{--holz:#1b1410;--flaeche:#2a1f18;--flaeche-hoch:#33261d;--naht:#3e2e22;--schaum:#f6efe1;--neben:#bba98f;--bernstein:#e8a317;--bernstein-hell:#f3b23c;--bernstein-tief:#c97b0c;--rot:#ff7a5c;--schmal:'Avenir Next Condensed','Roboto Condensed','Arial Narrow',sans-serif-condensed,sans-serif;--radius:14px}.ds-tabs{display:flex;gap:8px;flex-wrap:wrap}.ds-tab{font:400 16px/1.45 -apple-system,system-ui,'Segoe UI',Roboto,sans-serif;color:var(--schaum);background:transparent;border:1px solid var(--naht);border-radius:999px;padding:7px 14px;cursor:pointer}.ds-tab:hover{border-color:var(--neben)}.ds-tab:focus-visible{outline:2px solid var(--bernstein);outline-offset:2px}.ds-tab-aktiv{background:var(--bernstein);color:var(--holz);border-color:var(--bernstein);font-weight:600}"
+    },
+    {
+      "name": "Liste mit Zeilen",
+      "kind": "card",
+      "refersTo": "karte",
+      "description": "Theke-Fläche mit Naht-getrennten Zeilen, z. B. „Als Nächstes“.",
+      "html": "<div class=\"ds-liste\"><div class=\"ds-zeile\"><span class=\"ds-runde\">Gruppe B</span><span>Becherbande <span class=\"ds-vs\">vs</span> Kiezkicker</span></div><div class=\"ds-zeile\"><span class=\"ds-runde\">Gruppe A</span><span>Ping &amp; Pong <span class=\"ds-vs\">vs</span> Wurfmaschinen</span></div></div>",
+      "css": ":host{--holz:#1b1410;--flaeche:#2a1f18;--flaeche-hoch:#33261d;--naht:#3e2e22;--schaum:#f6efe1;--neben:#bba98f;--bernstein:#e8a317;--bernstein-hell:#f3b23c;--bernstein-tief:#c97b0c;--rot:#ff7a5c;--schmal:'Avenir Next Condensed','Roboto Condensed','Arial Narrow',sans-serif-condensed,sans-serif;--radius:14px}.ds-liste{background:var(--flaeche);border-radius:14px;overflow:hidden;color:var(--schaum);font:400 16px/1.45 -apple-system,system-ui,'Segoe UI',Roboto,sans-serif}.ds-zeile{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--naht)}.ds-zeile:last-child{border-bottom:0}.ds-runde{color:var(--neben);font-size:13px;width:96px;flex-shrink:0}.ds-vs{color:var(--neben);font-size:13px}"
+    },
+    {
+      "name": "Live-Karte mit Glas",
+      "kind": "custom",
+      "refersTo": "glas",
+      "description": "Laufendes Spiel: Tisch, Countdown in Bernstein, Teams, rechts das Glas, dessen Füllstand die Restzeit ist.",
+      "html": "<article class=\"ds-live\"><div><p class=\"ds-ort\">Tisch 1 · Gruppe A</p><span class=\"ds-uhr\">13:00</span><p class=\"ds-teams\"><b>Ping &amp; Pong</b><span class=\"ds-vs\">gegen</span><b>Schaumschläger</b></p></div><div class=\"ds-glas\" style=\"--f:.6\" aria-hidden=\"true\"><div class=\"ds-bier\"><i></i><i></i><i></i></div><span class=\"ds-eich\">0,3 l</span></div></article>",
+      "css": ":host{--holz:#1b1410;--flaeche:#2a1f18;--flaeche-hoch:#33261d;--naht:#3e2e22;--schaum:#f6efe1;--neben:#bba98f;--bernstein:#e8a317;--bernstein-hell:#f3b23c;--bernstein-tief:#c97b0c;--rot:#ff7a5c;--schmal:'Avenir Next Condensed','Roboto Condensed','Arial Narrow',sans-serif-condensed,sans-serif;--radius:14px}.ds-live{display:grid;grid-template-columns:1fr 72px;gap:16px;align-items:end;background:var(--flaeche);border-radius:14px;padding:16px 16px 16px 18px;color:var(--schaum);font:400 16px/1.45 -apple-system,system-ui,'Segoe UI',Roboto,sans-serif;max-width:360px}.ds-live p{margin:0}.ds-ort{font:700 13px var(--schmal);text-transform:uppercase;letter-spacing:.14em;color:var(--neben)}.ds-uhr{display:block;font:800 40px/1.05 var(--schmal);color:var(--bernstein);font-variant-numeric:tabular-nums;margin:2px 0 10px}.ds-teams{display:flex;flex-direction:column;font-size:19px;line-height:1.25}.ds-vs{color:var(--neben);font-size:13px;font-weight:400}.ds-glas{position:relative;width:64px;height:118px;border:2px solid var(--schaum);border-top:0;border-radius:0 0 12px 12px;overflow:hidden;justify-self:end}.ds-bier{position:absolute;left:0;right:0;bottom:0;height:calc(11px + var(--f) * (84% - 11px));background:linear-gradient(var(--bernstein-hell),var(--bernstein-tief));border-top:11px solid var(--schaum);transition:height 1s linear;overflow:hidden}.ds-bier i{position:absolute;bottom:-6px;width:4px;height:4px;border-radius:50%;background:rgba(255,248,230,.65);animation:ds-blase 2.8s ease-in infinite}.ds-bier i:nth-child(1){left:14%}.ds-bier i:nth-child(2){left:46%;animation-delay:1.1s}.ds-bier i:nth-child(3){left:72%;animation-delay:.5s}.ds-eich{position:absolute;left:0;right:0;top:16%;border-top:1px solid rgba(246,239,225,.7);font-size:9px;line-height:1;text-align:right;padding:2px 4px 0 0}@keyframes ds-blase{from{transform:translateY(0);opacity:0}15%{opacity:1}to{transform:translateY(-110px);opacity:0}}@media (prefers-reduced-motion:reduce){.ds-bier i{display:none}.ds-bier{transition:none}}"
+    },
+    {
+      "name": "Gruppentabelle",
+      "kind": "custom",
+      "refersTo": "karte",
+      "description": "Tabelle auf Theke; Punkte und Weiter-Platzierung in Bernstein, Tabellenziffern.",
+      "html": "<table class=\"ds-tabelle\"><thead><tr><th>#</th><th class=\"ds-l\">Team</th><th>S-U-N</th><th>Pkt</th></tr></thead><tbody><tr class=\"ds-weiter\"><td>1</td><td class=\"ds-l\">Ping &amp; Pong</td><td>2-0-0</td><td class=\"ds-p\">4</td></tr><tr><td>3</td><td class=\"ds-l\">Nordlichter</td><td>0-1-1</td><td class=\"ds-p\">1</td></tr></tbody></table>",
+      "css": ":host{--holz:#1b1410;--flaeche:#2a1f18;--flaeche-hoch:#33261d;--naht:#3e2e22;--schaum:#f6efe1;--neben:#bba98f;--bernstein:#e8a317;--bernstein-hell:#f3b23c;--bernstein-tief:#c97b0c;--rot:#ff7a5c;--schmal:'Avenir Next Condensed','Roboto Condensed','Arial Narrow',sans-serif-condensed,sans-serif;--radius:14px}.ds-tabelle{width:100%;max-width:360px;border-collapse:collapse;background:var(--flaeche);border-radius:14px;overflow:hidden;color:var(--schaum);font:400 16px/1.45 -apple-system,system-ui,'Segoe UI',Roboto,sans-serif;font-variant-numeric:tabular-nums}.ds-tabelle th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--neben);font-weight:600;padding:10px 6px;border-bottom:1px solid var(--naht)}.ds-tabelle td{padding:10px 6px;border-bottom:1px solid var(--naht);text-align:center}.ds-tabelle tr:last-child td{border-bottom:0}.ds-tabelle .ds-l{text-align:left}.ds-p{font-weight:800;color:var(--bernstein)}.ds-weiter td{font-weight:700}.ds-weiter td:first-child{color:var(--bernstein)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Das Glas am Eichstrich",
+    "overview": "Die Oberfläche ist ein Tresen bei gedämpftem Licht: dunkles Holz als Grund, Schaumweiß als Text, Bernstein als das eine warme Signal. Die Restzeit eines Spiels wird nicht nur gezählt, sondern ausgeschenkt: ein Bierglas neben dem Countdown leert sich sekündlich, bei null steht das Glas leer und die Uhr auf „Zeit um – austrinken!“. Alles andere tritt zurück, damit ein Gast in einer Sekunde sieht, was an welchem Tisch läuft.\n\nDie Dichte ist die eines Spielplans, nicht die einer Landingpage: ruhige, gerundete Flächen auf Holz, Zeilen mit feinen Nähten, Zahlen in Tabellenziffern. Persönlichkeit steckt in genau drei Stellen: im Glas, in den bernsteinfarbenen B-Initialen des Turniernamens und im überlaufenden Schaum beim Turniersieger. Abgelehnt sind weiße Liveticker-Karten und das Neon-auf-Schwarz-Scoreboard.",
+    "keyCharacteristics": [
+      "Dunkler, warmer Grund (Holz) mit tonal gestaffelten Flächen statt Schatten.",
+      "Bernstein nur für Laufendes, Aktionen, Punkte und Sieger.",
+      "Schmale, fette Versalien für Überschriften und Etiketten; Systemschrift für Fließtext und Namen.",
+      "Das Glas als einzige Illustration: Füllstand = Restzeit.",
+      "Große Tippziele (44 px) in der Turnierleitung."
+    ],
+    "rules": [
+      {
+        "name": "Die Bernstein-heißt-jetzt-Regel",
+        "body": "Bernstein markiert, was läuft, was man drücken kann oder was zählt (Punkte, Sieger). Ein bernsteinfarbenes Element ohne diese Bedeutung ist ein Fehler.",
+        "section": "colors"
+      },
+      {
+        "name": "Die Nur-im-Glas-Regel",
+        "body": "Der Bierverlauf von Bernstein hell nach Bernstein tief existiert nur im Glas. Keine Verläufe auf Flächen, Knöpfen oder Text.",
+        "section": "colors"
+      },
+      {
+        "name": "Die Versalien-nur-schmal-Regel",
+        "body": "Versalien gibt es in der schmalen Schrift (und in den kleinen Tabellenköpfen). Fließtext, Teamnamen und Knöpfe bleiben in normaler Schreibung.",
+        "section": "typography"
+      },
+      {
+        "name": "Die Tabellenziffern-Regel",
+        "body": "Uhr, Ergebnisse, Tabellen und K.-o.-Becher laufen mit `tabular-nums`, damit Zahlen beim Ticken nicht springen.",
+        "section": "typography"
+      },
+      {
+        "name": "Die Theken-Regel",
+        "body": "Eine Fläche hebt sich durch einen helleren Holzton, nie durch einen Schatten. Der einzige echte Schlagschatten gehört zu etwas, das wirklich über der Seite schwebt.",
+        "section": "elevation"
+      },
+      {
+        "name": "Die Eichstrich-Regel",
+        "body": "Das Glas zeigt immer einen echten Zustand: Restzeit eines Spiels oder „voll“, wenn keins läuft. Es steht neben der Zahl, nie statt ihr, und ist für Screenreader verborgen.",
+        "section": "components"
+      },
+      {
+        "name": "Die Ruhige-Bewegung-Regel",
+        "body": "Bewegung gibt es nur im Glas (Füllstand, Bläschen, Überlaufen). Bei `prefers-reduced-motion` verschwinden Bläschen und Animationen; der Füllstand springt.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "**Do** Bernstein nur für Laufendes, Aktionen, Punkte und Sieger einsetzen (Die Bernstein-heißt-jetzt-Regel).",
+      "**Do** Flächen über Holztöne staffeln: Holz, Theke, Theke im Licht.",
+      "**Do** jede Zahl, die tickt oder verglichen wird, in Tabellenziffern setzen.",
+      "**Do** Tippziele in der Turnierleitung mindestens 44 px hoch halten.",
+      "**Do** Zustände mit Text sagen („läuft · Tisch 1“, „Zeit um – austrinken!“), nicht nur mit Farbe."
+    ],
+    "donts": [
+      "**Don't** weiße Liveticker-Karten oder Neon-auf-Schwarz-Scoreboards bauen.",
+      "**Don't** den Bierverlauf außerhalb des Glases verwenden.",
+      "**Don't** Flächen mit Schlagschatten anheben; Schatten nur als Innenring oder für die schwebende Meldung.",
+      "**Don't** das Glas als Dekoration ohne Spielzustand oder ohne die Zahl daneben zeigen.",
+      "**Don't** Schriften von Google-Servern laden; eine schmale Schrift kommt selbst gehostet ins Projekt."
+    ]
+  }
+}

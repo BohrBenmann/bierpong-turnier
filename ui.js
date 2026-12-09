@@ -4,6 +4,23 @@ import * as T from './turnier.js';
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const teamName = (t, id) => esc(t.teams.find(x => x.id === id)?.name ?? '?');
 
+/** Turniername; bei einer Alliteration (mind. 3 Wörter mit gleichem Anfangsbuchstaben) werden diese Initialen hervorgehoben. */
+export function nameHtml(name) {
+  const woerter = String(name).trim().split(/\s+/);
+  const b = woerter[0]?.[0]?.toLowerCase();
+  const alliteration = woerter.filter(w => w[0]?.toLowerCase() === b).length >= 3;
+  return woerter.map(w => (alliteration && w[0].toLowerCase() === b ? `<b>${esc(w[0])}</b>${esc(w.slice(1))}` : esc(w))).join(' ');
+}
+
+/** Wo steht das Turnier gerade? */
+export function standText(t) {
+  if (!T.gestartet(t)) return `${t.teams.length} Teams · Auslosung steht noch aus`;
+  if (T.champion(t)) return `Turnier beendet · ${t.spiele.length} Spiele`;
+  const gespielt = t.spiele.filter(T.gespielt).length;
+  const phase = t.spiele.some(s => !s.ko && !T.gespielt(s)) ? 'Gruppenphase' : (T.laufend(t)[0] ?? T.offen(t)[0])?.runde;
+  return `${phase} · ${gespielt} von ${t.spiele.length} Spielen gespielt`;
+}
+
 /** Teamnamen eines Spiels; im K.-o. "1. Gruppe A" o. Ä., solange noch offen. */
 export function teamsHtml(t, s) {
   return T.teamsVon(t, s).map((id, i) => (id ? teamName(t, id) : `<span class="offen">${T.quellenText(s.von[i])}</span>`));
@@ -11,27 +28,44 @@ export function teamsHtml(t, s) {
 
 export function ergebnisText(s) {
   if (!T.gespielt(s)) return '';
-  return `${s.becherA} : ${s.becherB}${s.sieger ? ' <small>(SD)</small>' : ''}`;
+  return `${s.becherA} : ${s.becherB}${s.sieger ? ' <small>SD</small>' : ''}`;
 }
 
 export const uhr = (t, s) => `<span class="uhr" data-ende="${s.start + t.spielzeitMin * 60000}"></span>`;
 
-// shortcut: Restzeit wird mit der Uhr des jeweiligen Handys gerechnet; bei falsch gestellter Uhr weicht sie ab.
+/** Bierglas: Füllstand = Restzeit. Ohne Spiel (voll) ein volles Glas. */
+export function glasHtml(t, s) {
+  const daten = s ? ` data-ende="${s.start + t.spielzeitMin * 60000}" data-dauer="${t.spielzeitMin * 60000}"` : '';
+  return `<div class="glas${s ? '' : ' voll'}"${daten} aria-hidden="true">
+    <div class="bier"><i></i><i></i><i></i><i></i><i></i></div><span class="eich">0,3 l</span></div>`;
+}
+
+// shortcut: Restzeit wird mit der Uhr des jeweiligen Geräts gerechnet; bei falsch gestellter Uhr weicht sie ab.
 export function uhrenAktualisieren() {
+  const jetzt = Date.now();
   for (const el of document.querySelectorAll('.uhr')) {
-    const rest = Math.ceil((Number(el.dataset.ende) - Date.now()) / 1000);
-    el.textContent = rest > 0 ? `${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}` : 'Zeit um';
+    const rest = Math.ceil((Number(el.dataset.ende) - jetzt) / 1000);
+    el.textContent = rest > 0 ? `${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}` : 'Zeit um – austrinken!';
     el.classList.toggle('abgelaufen', rest <= 0);
+  }
+  for (const g of document.querySelectorAll('.glas[data-ende]')) {
+    const f = Math.min(1, Math.max(0, (Number(g.dataset.ende) - jetzt) / Number(g.dataset.dauer)));
+    g.style.setProperty('--f', f.toFixed(4));
+    g.classList.toggle('leer', f === 0);
   }
 }
 
 export function laufendeHtml(t) {
   const l = T.laufend(t).sort((a, b) => a.tisch - b.tisch);
-  if (!l.length) return '<p class="leer">Gerade läuft kein Spiel.</p>';
-  return `<div class="karten">${l.map(s => {
+  if (!l.length) return '<p class="leer">Gerade läuft kein Spiel – Zeit, nachzuschenken.</p>';
+  return `<div class="live-liste">${l.map(s => {
     const [a, b] = teamsHtml(t, s);
-    return `<div class="karte live"><div class="karte-kopf"><span>Tisch ${s.tisch} · ${esc(s.runde)}</span>${uhr(t, s)}</div>
-      <div class="paarung"><b>${a}</b><span class="vs">vs</span><b>${b}</b></div></div>`;
+    return `<article class="live-karte">
+      <div class="live-info">
+        <p class="live-ort">Tisch ${s.tisch} · ${esc(s.runde)}</p>
+        ${uhr(t, s)}
+        <p class="live-teams"><b>${a}</b><span class="vs">gegen</span><b>${b}</b></p>
+      </div>${glasHtml(t, s)}</article>`;
   }).join('')}</div>`;
 }
 
@@ -57,12 +91,13 @@ export function koHtml(t) {
       const teams = teamsHtml(t, s), sieger = T.siegerVon(t, s), ids = T.teamsVon(t, s);
       const tore = [s.becherA, s.becherB];
       return `<div class="ko-spiel ${s.start != null && !T.gespielt(s) ? 'live' : ''}">
-        ${[0, 1].map(i => `<div class="ko-team ${sieger && sieger === ids[i] ? 'sieger' : ''}"><span>${teams[i]}</span><span>${tore[i] ?? ''}</span></div>`).join('')}
-        ${s.sieger ? '<div class="ko-sd">Sudden Death</div>' : ''}</div>`;
+        ${[0, 1].map(i => `<div class="ko-team ${sieger && sieger === ids[i] ? 'sieger' : ''}"><span>${teams[i]}</span><span class="zahl">${tore[i] ?? ''}</span></div>`).join('')}
+        ${s.sieger ? '<div class="ko-sd">nach Sudden Death</div>' : ''}</div>`;
     }).join('')}</div>`).join('')}</div>`;
 }
 
 export function championHtml(t) {
   const c = T.champion(t);
-  return c ? `<div class="champion">🏆 <span>Turniersieger</span><b>${teamName(t, c)}</b></div>` : '';
+  return c ? `<section class="champion">${glasHtml(t, null)}
+    <div><h2>Prost auf ${teamName(t, c)}!</h2><p>Turniersieger</p></div></section>` : '';
 }

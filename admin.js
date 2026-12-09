@@ -72,7 +72,8 @@ function login() {
 // ---------- Anzeige ----------
 
 function zeichnen() {
-  document.getElementById('titel').textContent = `${t.name} · Turnierleitung`;
+  document.getElementById('titel').innerHTML = UI.nameHtml(t.name);
+  document.getElementById('stand').textContent = `Turnierleitung · ${UI.standText(t)}`;
   app.innerHTML = T.gestartet(t) ? turnierHtml() : vorbereitungHtml();
   UI.uhrenAktualisieren();
 }
@@ -144,11 +145,11 @@ function turnierHtml() {
   const erstesStartbar = offen.find(s => T.startbar(t, s));
   return `${UI.championHtml(t)}
     <h2>Laufende Spiele</h2>
-    ${laufend.length ? `<div class="karten">${laufend.map(s => `
-      <div class="karte live" data-spiel="${s.id}">
-        <div class="karte-kopf"><span>Tisch ${s.tisch} · ${UI.esc(s.runde)}</span>${UI.uhr(t, s)}</div>
+    ${laufend.length ? `<div class="admin-karten">${laufend.map(s => `
+      <div class="admin-karte" data-spiel="${s.id}">
+        <div class="admin-kopf"><div><p class="live-ort">Tisch ${s.tisch} · ${UI.esc(s.runde)}</p>${UI.uhr(t, s)}</div>${UI.glasHtml(t, s)}</div>
         ${eingabeHtml(s, 'abbrechen')}
-      </div>`).join('')}</div>` : '<p class="leer">Gerade läuft kein Spiel. Starte das nächste unten.</p>'}
+      </div>`).join('')}</div>` : '<p class="leer">Gerade läuft kein Spiel – Zeit, nachzuschenken. Das nächste startest du direkt darunter.</p>'}
 
     <h2>Als Nächstes</h2>
     ${offen.length ? `<div class="liste">${offen.map(s => {
@@ -157,7 +158,7 @@ function turnierHtml() {
         ${s === erstesStartbar ? `<button class="knopf" data-aktion="starten-spiel" data-id="${s.id}">Starten an Tisch ${T.freierTisch(t)}</button>`
           : T.startbar(t, s) ? `<button class="knopf leise" data-aktion="starten-spiel" data-id="${s.id}">Vorziehen</button>`
           : `<span class="status">${warumNicht(s)}</span>`}</div>`;
-    }).join('')}</div>` : '<p class="leer">Keine offenen Spiele mehr.</p>'}
+    }).join('')}</div>` : '<p class="leer">Keine offenen Spiele mehr. Prost!</p>'}
 
     <h2>Gruppen</h2>${UI.tabellenHtml(t)}
     <h2>K.-o.-Runde</h2>${UI.koHtml(t)}
@@ -169,12 +170,12 @@ function turnierHtml() {
       return `<div class="zeile"><span class="runde">${UI.esc(s.runde)}</span><span class="teams">${a} <span class="vs">vs</span> ${b}</span>
         <span class="ergebnis">${UI.ergebnisText(s)}</span>
         ${T.korrigierbar(t, s) ? `<button class="knopf leise" data-aktion="korrigieren" data-id="${s.id}">Korrigieren</button>` : ''}</div>`;
-    }).join('')}</div>` : '<p class="leer">Noch keine Ergebnisse.</p>'}
+    }).join('')}</div>` : '<p class="leer">Noch keine Ergebnisse. Der erste Becher wartet.</p>'}
 
     <h2>Einstellungen</h2>${einstellungenHtml()}
     <p class="hinweis">Link für alle Mitspielenden: <a href="./">${UI.esc(new URL('./', location.href).href)}</a><br>
       Tipp: Im Browser über „Teilen“ → „QR-Code“ lässt sich daraus ein QR-Code für die Tische machen.</p>
-    <div class="eingabe">
+    <div class="gefahrzone">
       <button class="knopf gefahr" data-aktion="neu-auslosen">Ergebnisse löschen und neu auslosen</button>
       <button class="knopf gefahr" data-aktion="alles-loeschen">Komplettes Turnier löschen</button>
     </div>`;
@@ -229,7 +230,7 @@ app.addEventListener('submit', e => {
 app.addEventListener('change', e => {
   const el = e.target;
   if (el.dataset.umbenennen) return aktion(() => T.teamUmbenennen(t, el.dataset.umbenennen, el.value));
-  if (el.id === 'name') return aktion(() => { t.name = el.value.trim().slice(0, 40) || 'Bierpong-Turnier'; });
+  if (el.id === 'name') return aktion(() => { t.name = el.value.trim().slice(0, 40) || T.neuesTurnier().name; });
   if (el.id === 'tische') return aktion(() => { t.tische = Number(el.value); });
   if (el.id === 'zeit') return aktion(() => {
     const m = Number(el.value);

@@ -1,0 +1,62 @@
+{
+  "title": "Neue Hand: Bier und Bierpong, sauber",
+  "question": "Gewürfelt wurde „Bieretikett“. Behalten, die Alternative nehmen oder nochmal würfeln.",
+  "options": [
+    {
+      "id": "assigned-etikett",
+      "kind": "assigned",
+      "kicker": "THE ROLL",
+      "label": "Bieretikett",
+      "lineage": "Flaschenetiketten norddeutscher Brauereien: Hauptetikett, Halsetikett, Siegel",
+      "thesis": "Das Turnier als eigene Flasche: Der Name ist das Hauptetikett, der Turnierstand das Halsetikett, jedes Spiel ein sauberes Etikettfeld.",
+      "palette": ["#123b2c", "#ffffff", "#c8102e", "#c9a227", "#e8a317"],
+      "materials": ["Flaschengrün als Grund", "weißes Etikettpapier mit Doppellinie in Gold", "rote Bänder"],
+      "viewport": "Grüner Grund, oben Etikett mit Turniername, darunter rotes Halsband „Gruppenphase · Spiel 5 von 12“, dann das laufende Spiel als Etikettfeld mit Tisch-Siegel und Countdown, darunter Liste und Tabelle auf Weiß.",
+      "risk": "Kippt in Kitsch oder Markenkopie, wenn Ornamente dazukommen; muss streng bei Linien und Bändern bleiben.",
+      "raised": [
+        {"from": "challenger-signage", "raise": "Tischnummer groß im laufenden Spiel: wer gerufen wird, sieht sofort wohin."},
+        {"from": "challenger-orienteering", "raise": "Bernstein ist allein für „läuft jetzt“ reserviert, nirgends sonst."},
+        {"from": "challenger-jcard", "raise": "Ergebnisse und Zeiten rechtsbündig in Tabellenziffern."},
+        {"from": "challenger-folio", "raise": "Alle Spielfelder auf einem festen Raster, damit Listen sauber fluchten."},
+        {"from": "challenger-emigre", "raise": "Eine Schriftfamilie, Hierarchie nur über Größenstufen."}
+      ],
+      "html": ".impeccable/mocks/decision/assigned-etikett.html",
+      "htmlFrame": "390x844"
+    },
+    {
+      "id": "pick-eichstrich",
+      "kind": "pick",
+      "kicker": "IMPECCABLE’S PICK",
+      "label": "Eichstrich",
+      "lineage": "Das Bierglas mit Eichstrich und Schaumkrone",
+      "thesis": "Die Restzeit ist ein Bierglas, das sich leert; Bernstein und Schaumweiß tragen die ganze Oberfläche.",
+      "palette": ["#1b1410", "#e8a317", "#f6efe1", "#3a2a1e"],
+      "materials": ["Bernstein-Verlauf wie Bier im Glas", "Schaumweiß", "dunkles Holz"],
+      "viewport": "Dunkler Grund, das laufende Spiel mit einem Glas daneben, dessen Füllstand die Restzeit zeigt, darunter Liste und Tabelle.",
+      "risk": "Vertraut: Bernstein auf Dunkel ist der naheliegende Bier-Look, und das Glas darf nicht zur Spielerei werden.",
+      "html": ".impeccable/mocks/decision/pick-eichstrich.html",
+      "htmlFrame": "390x844"
+    },
+    {"id": "challenger-signage", "kind": "challenger", "catalogId": "wayfinding-cartography-signage-terminal-yellow-wayfinding", "label": "Gelbe Flughafenschilder", "verdict": "declined", "lineage": "Flughafen-Leitsystem", "thesis": "Gelbe Bänder, nur die nächste Entscheidung.", "palette": ["#ffd200", "#111111", "#ffffff"], "materials": ["Schilderbänder"], "viewport": "Nächstes Spiel als Schild.", "case": "Sehr klar, aber nicht Bier, das hast du ausdrücklich gewünscht.", "kept": "Tischnummer groß.", "risk": "Kein Bier."},
+    {"id": "challenger-darkroom", "kind": "challenger", "catalogId": "operate-b-exposure-record-zone-sheets", "label": "Dunkelkammer-Protokoll", "verdict": "declined", "lineage": "Belichtungskarte", "thesis": "Schraffuren statt Farbe.", "palette": ["#2b2b2b", "#d9d9d9", "#d4147a"], "materials": ["Transparentpapier"], "viewport": "Überlappende Blätter.", "case": "Weder Bier noch klarer.", "kept": "Eine Farbe für genau eine Bedeutung.", "risk": "Fremd."},
+    {"id": "challenger-jcard", "kind": "challenger", "catalogId": "vernacular-ephemera-cassette-j-card", "label": "Kassetten-Cover", "verdict": "declined", "lineage": "Mixtape-Einleger", "thesis": "Seite A und B mit Laufzeiten.", "palette": ["#ffffff", "#1d3fa8", "#d22630"], "materials": ["Kugelschreiber"], "viewport": "Gruppen als Seite A und B.", "case": "Nett, aber nicht Bier.", "kept": "Zeiten rechtsbündig, eng an der Kante.", "risk": "Bastelig."},
+    {"id": "challenger-orienteering", "kind": "challenger", "catalogId": "notation-diagram-systems-orienteering-map", "label": "OL-Karte", "verdict": "declined", "lineage": "Orientierungslauf-Karte", "thesis": "Lila nur für die aktive Strecke.", "palette": ["#ffffff", "#9b3d97", "#f3d34a", "#8a5a2b"], "materials": ["Höhenlinien"], "viewport": "Spielplan als Strecke.", "case": "Kein Bezug zum Abend.", "kept": "Eine Farbe nur für das Aktive.", "risk": "Fremd."},
+    {"id": "challenger-folio", "kind": "challenger", "catalogId": "editorial-sequence-montage-botanical-folio-season", "label": "Botanische Tafeln", "verdict": "declined", "lineage": "Pflanzenfolio", "thesis": "Gleicher Maßstab über alle Tafeln.", "palette": ["#f3ecdc", "#2f5d3a", "#b3262d"], "materials": ["Kupferstich"], "viewport": "Spiele als Tafeln.", "case": "Viel zu leise für eine Party.", "kept": "Festes Raster für alle Spielfelder.", "risk": "Steif."},
+    {"id": "challenger-emigre", "kind": "challenger", "catalogId": "emigre-bitmap-specimen", "label": "Pixelschrift", "verdict": "declined", "lineage": "Emigre-Schriftmuster", "thesis": "Pixelschrift in Postergröße.", "palette": ["#ffffff", "#000000", "#ff3b00"], "materials": ["Raster"], "viewport": "Name in Pixelschrift.", "case": "Zu laut, genau was du nicht wolltest.", "kept": "Eine Schrift, nur Größenstufen.", "risk": "Zu bold."}
+  ],
+  "reroll": {"registers": ["safer", "bolder"]},
+  "buildPath": {"value": "code"},
+  "canon": true,
+  "canonCard": {
+    "kind": "canon",
+    "label": "Sport-Liveticker",
+    "thesis": "Wie eine Fußball-Liveticker-App, sauber umgesetzt.",
+    "palette": ["#ffffff", "#0f172a", "#16a34a"],
+    "materials": ["Karten", "Ergebniszeilen"],
+    "viewport": "Liveticker-Karte oben, Tabellen darunter.",
+    "risk": "Austauschbar, nichts erinnert an Bens Party.",
+    "html": ".impeccable/mocks/decision/canon.html",
+    "htmlFrame": "390x844"
+  },
+  "steer": true
+}

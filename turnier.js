@@ -6,7 +6,7 @@ const GRUPPEN_NAMEN = 'ABCD';
 const KO_RUNDEN = { VF: 'Viertelfinale', HF: 'Halbfinale', F: 'Finale' };
 
 export function neuesTurnier() {
-  return { name: 'Bierpong-Turnier', tische: 1, spielzeitMin: 20, teams: [], gruppen: [], spiele: [], los: [] };
+  return { name: "Big B's Bierpong Battle", tische: 1, spielzeitMin: 20, teams: [], gruppen: [], spiele: [], los: [] };
 }
 
 export function gruppenAnzahl(n) {
