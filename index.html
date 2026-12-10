@@ -9,8 +9,9 @@
   <link rel="apple-touch-icon" href="ball.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
+  <style id="team-farben"></style>
 </head>
-<body>
+<body class="zuschauer">
   <header class="kopf"><h1 id="titel">Big B's Bierpong Battle</h1>
     <div class="kopf-zeile"><p class="stand" id="stand"></p><button class="knopf leise regeln-knopf" id="regeln-knopf" hidden>Regeln</button></div>
     <p class="verbindung" id="verbindung" role="status"></p></header>
@@ -27,6 +28,20 @@
     const app = document.getElementById('app');
     let t = null, zuletzt = '', filter = null, fehler = false;
     let ich = localStorage.getItem('bierpong-ich') || '';
+    // Teams antippen färbt sie überall ein (bis zu 8 Farben, nur auf diesem Gerät); nochmal antippen nimmt die Farbe weg.
+    let markiert = JSON.parse(localStorage.getItem('bierpong-farben') || '{}');
+    const farbenZeigen = () => { document.getElementById('team-farben').textContent = UI.farbenCss(markiert); };
+    farbenZeigen();
+    function markieren(id) {
+      if (id in markiert) delete markiert[id];
+      else {
+        const frei = UI.FARBEN.findIndex((_, i) => !Object.values(markiert).includes(i));
+        if (frei < 0) return; // alle 8 Farben vergeben
+        markiert[id] = frei;
+      }
+      localStorage.setItem('bierpong-farben', JSON.stringify(markiert));
+      farbenZeigen();
+    }
     navigator.serviceWorker?.register('sw.js').catch(() => {});
 
     const gegnerVon = (s, teamId) => UI.teamsHtml(t, s)[T.teamsVon(t, s).indexOf(teamId) === 0 ? 1 : 0];
@@ -155,6 +170,8 @@
         zeichnen();
         return melden();
       }
+      const tn = e.target.closest('[data-tn]') ?? e.target.closest('.team-link')?.querySelector('[data-tn]');
+      if (tn) return markieren(tn.dataset.tn);
       const knopf = e.target.closest('[data-team]');
       if (!knopf) return;
       filter = knopf.dataset.team || null;

@@ -3,7 +3,12 @@ import * as T from './turnier.js';
 import { VERSION } from './version.js';
 
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-export const teamName = (t, id) => esc(t.teams.find(x => x.id === id)?.name ?? '?');
+export const teamName = (t, id) => `<span class="tn" data-tn="${esc(id)}">${esc(t.teams.find(x => x.id === id)?.name ?? '?')}</span>`;
+
+// Markierfarben für Teams (Zuschauer tippen ein Team an): helle Schriftfarben auf dunklem Grund, Bernstein bleibt frei für "läuft".
+export const FARBEN = ['#ff6b6b', '#5cb3ff', '#5fd99a', '#b99cff', '#ff7fc8', '#c6e36b', '#45d4d4', '#ffa36b'];
+export const farbenCss = markiert => Object.entries(markiert)
+  .map(([id, i]) => `.tn[data-tn="${CSS.escape(id)}"] { color: ${FARBEN[i]}; }`).join('\n');
 
 /** Turniername; bei einer Alliteration (mind. 3 Wörter mit gleichem Anfangsbuchstaben) werden diese Initialen hervorgehoben. */
 export function nameHtml(name) {
@@ -128,7 +133,7 @@ export function tabellenHtml(t, klickbar = false) {
     <table class="tabelle"><thead><tr><th>#</th><th class="links">Team</th><th>Sp</th><th>S-U-N</th><th>Becher</th><th>+/-</th><th>Pkt</th></tr></thead><tbody>
     ${T.tabelle(t, g.name).map((r, i) => `<tr class="${i < 2 ? 'weiter' : ''}">
       <td>${i + 1}</td>
-      <td class="links">${klickbar ? `<button class="team-link" data-team="${r.id}">${teamName(t, r.id)}</button>` : teamName(t, r.id)}</td>
+      <td class="links">${klickbar ? `<button class="team-link" aria-label="${esc(t.teams.find(x => x.id === r.id)?.name)} farbig markieren">${teamName(t, r.id)}</button>` : teamName(t, r.id)}</td>
       <td>${r.spiele}</td><td>${r.s}-${r.u}-${r.n}</td><td>${r.becher}:${r.gegen}</td>
       <td>${r.diff > 0 ? '+' : ''}${r.diff}</td><td class="punkte">${r.punkte}</td></tr>`).join('')}
     </tbody></table></div>`).join('')}</div>
