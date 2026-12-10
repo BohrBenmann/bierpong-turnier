@@ -3,7 +3,7 @@
 
 export const BECHER = 6;
 const GRUPPEN_NAMEN = 'ABCD';
-const KO_RUNDEN = { VF: 'Viertelfinale', HF: 'Halbfinale', F: 'Finale' };
+const KO_RUNDEN = { VF: 'Viertelfinale', HF: 'Halbfinale', P: 'Spiel um Platz 3', F: 'Finale' };
 
 export function neuesTurnier() {
   return { name: "Big B's Bierpong Battle", tische: 1, spielzeitMin: 20, losen: false, teamgroesse: 2, spieler: [], teams: [], gruppen: [], spiele: [], los: [] };
@@ -56,6 +56,20 @@ export function spielerLoeschen(t, name) {
   t.spieler = t.spieler.filter(n => n !== name);
 }
 
+const teamNameAus = g => (g.length > 1 ? `${g.slice(0, -1).join(', ')} & ${g.at(-1)}` : g[0]);
+
+/** Nach dem Start: Spieler in eins der kleinsten Teams losen. Gibt das Team zurück. */
+export function nachzueglerHinzufuegen(t, name, zufall = Math.random) {
+  if (!t.losen || !gestartet(t)) throw new Error('Nachzügler gibt es nur im Losmodus nach dem Start.');
+  spielerHinzufuegen(t, name);
+  const min = Math.min(...t.teams.map(x => x.spieler.length));
+  const kleinste = t.teams.filter(x => x.spieler.length === min);
+  const team = kleinste[Math.floor(zufall() * kleinste.length)];
+  team.spieler.push(t.spieler.at(-1));
+  team.name = teamNameAus(team.spieler);
+  return team;
+}
+
 /** Wie viele Teams aus n Spielern entstehen; Übrige kommen in bestehende Teams. */
 export const losTeams = (n, groesse) => Math.floor(n / groesse);
 
@@ -65,7 +79,7 @@ export function teamsLosen(t, zufall = Math.random) {
   if (n < 3 || n > 16) throw new Error(`Mit ${sp.length} Spielern und Teams zu ${k} entstehen ${n} Teams, gebraucht werden 3 bis 16.`);
   const teams = Array.from({ length: n }, (_, i) => sp.slice(i * k, i * k + k));
   sp.slice(n * k).forEach((name, i) => teams[i].push(name)); // sp ist gemischt, also trifft es zufällige Teams
-  t.teams = teams.map(g => ({ id: crypto.randomUUID().slice(0, 8), name: g.length > 1 ? `${g.slice(0, -1).join(', ')} & ${g.at(-1)}` : g[0], spieler: g }));
+  t.teams = teams.map(g => ({ id: crypto.randomUUID().slice(0, 8), name: teamNameAus(g), spieler: g }));
 }
 
 function mischen(a, zufall) {
@@ -126,12 +140,13 @@ function reihenfolge(spiele) {
 }
 
 function koSpiele(g) {
-  const ko = (id, von) => ({ id, runde: KO_RUNDEN[id.replace(/\d/g, '')], stufe: { VF: 1, HF: 2, F: 3 }[id.replace(/\d/g, '')], ko: true, von });
+  const ko = (id, von) => ({ id, runde: KO_RUNDEN[id.replace(/\d/g, '')], stufe: { VF: 1, HF: 2, P: 3, F: 3 }[id.replace(/\d/g, '')], ko: true, von });
   if (g === 1) return [ko('F', ['A1', 'A2'])];
-  if (g === 2) return [ko('HF1', ['A1', 'B2']), ko('HF2', ['B1', 'A2']), ko('F', ['S:HF1', 'S:HF2'])];
+  // Platz 3 steht vor dem Finale, damit das Finale das letzte Spiel des Abends ist.
+  if (g === 2) return [ko('HF1', ['A1', 'B2']), ko('HF2', ['B1', 'A2']), ko('P3', ['V:HF1', 'V:HF2']), ko('F', ['S:HF1', 'S:HF2'])];
   return [
     ko('VF1', ['A1', 'B2']), ko('VF2', ['C1', 'D2']), ko('VF3', ['B1', 'A2']), ko('VF4', ['D1', 'C2']),
-    ko('HF1', ['S:VF1', 'S:VF2']), ko('HF2', ['S:VF3', 'S:VF4']), ko('F', ['S:HF1', 'S:HF2']),
+    ko('HF1', ['S:VF1', 'S:VF2']), ko('HF2', ['S:VF3', 'S:VF4']), ko('P3', ['V:HF1', 'V:HF2']), ko('F', ['S:HF1', 'S:HF2']),
   ];
 }
 
@@ -148,12 +163,14 @@ export function teamsVon(t, s) {
 
 function quelle(t, q) {
   if (q.startsWith('S:')) return siegerVon(t, spielById(t, q.slice(2)));
+  if (q.startsWith('V:')) return verliererVon(t, spielById(t, q.slice(2)));
   const gruppe = q[0];
   return gruppeFertig(t, gruppe) ? tabelle(t, gruppe)[Number(q.slice(1)) - 1].id : null;
 }
 
 export function quellenText(q) {
-  return q.startsWith('S:') ? `Sieger ${q.slice(2)}` : `${q.slice(1)}. Gruppe ${q[0]}`;
+  if (q[1] === ':') return `${q[0] === 'S' ? 'Sieger' : 'Verlierer'} ${q.slice(2)}`;
+  return `${q.slice(1)}. Gruppe ${q[0]}`;
 }
 
 export function siegerVon(t, s) {
@@ -162,7 +179,45 @@ export function siegerVon(t, s) {
   return s.becherA > s.becherB ? a : s.becherA < s.becherB ? b : s.sieger;
 }
 
+export function verliererVon(t, s) {
+  const sieger = siegerVon(t, s);
+  return sieger && teamsVon(t, s).find(id => id !== sieger);
+}
+
 export const gruppeFertig = (t, name) => t.spiele.filter(s => s.gruppe === name).every(gespielt);
+
+/** [1., 2., 3.] Platz, soweit schon bekannt (null = offen). */
+export function podest(t) {
+  const f = spielById(t, 'F'), p3 = spielById(t, 'P3');
+  return [f && siegerVon(t, f), f && verliererVon(t, f), p3 ? siegerVon(t, p3) : null];
+}
+
+/** Auszeichnungen über alle gespielten Spiele; Gleichstand: alle Teams mit dem Bestwert. */
+export function auszeichnungen(t) {
+  const w = {};
+  for (const s of t.spiele.filter(gespielt)) {
+    const [a, b] = teamsVon(t, s);
+    [[a, s.becherA, s.becherB], [b, s.becherB, s.becherA]].forEach(([id, eigen, gegen]) => {
+      const x = (w[id] ??= { spiele: 0, becher: 0, gegen: 0, null: 0, sd: 0 });
+      x.spiele++; x.becher += eigen; x.gegen += gegen;
+      if (gegen === 0 && eigen > 0) x.null++;
+      if (s.sieger === id) x.sd++;
+    });
+  }
+  const ids = Object.keys(w);
+  const beste = (wert, max = true) => {
+    const werte = ids.map(id => wert(w[id]));
+    const ziel = max ? Math.max(...werte) : Math.min(...werte);
+    return { teams: ids.filter((_, i) => werte[i] === ziel), wert: ziel };
+  };
+  const liste = [
+    { titel: 'Meiste Becher', ...beste(x => x.becher) },
+    { titel: 'Beste Abwehr', ...beste(x => x.gegen / x.spiele, false) },
+    { titel: 'Zu-null-Könige', ...beste(x => x.null) },
+    { titel: 'Sudden-Death-Held', ...beste(x => x.sd) },
+  ];
+  return ids.length ? liste.filter(a => a.titel === 'Meiste Becher' || a.titel === 'Beste Abwehr' || a.wert > 0) : [];
+}
 
 export function champion(t) {
   const f = spielById(t, 'F');

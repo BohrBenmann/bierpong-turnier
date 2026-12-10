@@ -45,7 +45,7 @@ test('7 Teams: 2 Gruppen (4+3), 9 Gruppenspiele, Halbfinale, Finale', () => {
   const t = turnier(7);
   assert.deepEqual(t.gruppen.map(g => g.teams.length), [4, 3]);
   assert.equal(t.spiele.filter(s => !s.ko).length, 9);
-  assert.deepEqual(t.spiele.filter(s => s.ko).map(s => s.id), ['HF1', 'HF2', 'F']);
+  assert.deepEqual(t.spiele.filter(s => s.ko).map(s => s.id), ['HF1', 'HF2', 'P3', 'F']);
 });
 
 // Trägt das Gruppenspiel zwischen a und b ein (egal in welcher Reihenfolge es im Plan steht).
@@ -108,8 +108,13 @@ test('K.-o.: Teams stehen erst nach der Gruppenphase fest, Sieger rückt weiter'
   assert.equal(T.teamsVon(t, T.spielById(t, 'F'))[0], a1);
   assert.equal(T.teamsVon(t, T.spielById(t, 'F'))[1], T.teamsVon(t, T.spielById(t, 'HF2'))[1]);
   assert.equal(T.champion(t), null);
+  const p3 = spiele(t, 6, 1);      // Platz 3 kommt vor dem Finale
+  assert.equal(p3.id, 'P3');
+  assert.deepEqual(T.teamsVon(t, p3), [T.teamsVon(t, hf1)[1], T.teamsVon(t, T.spielById(t, 'HF2'))[0]]);
   spiele(t, 2, 6);
-  assert.equal(T.champion(t), T.teamsVon(t, T.spielById(t, 'F'))[1]);
+  const f = T.teamsVon(t, T.spielById(t, 'F'));
+  assert.equal(T.champion(t), f[1]);
+  assert.deepEqual(T.podest(t), [f[1], f[0], T.teamsVon(t, p3)[0]]);
 });
 
 test('K.-o.-Gleichstand ohne Sieger wird abgelehnt, in der Gruppe ist er ein Remis', () => {
@@ -190,4 +195,33 @@ test('nächstes Spiel eines Teams: läuft oder Platz in der Warteschlange', () =
   assert.equal(n.laeuft, false);
   assert.equal(n.s.id, T.offen(t).find(s => T.teamsVon(t, s).includes(frei)).id);
   assert.ok(zweites);
+});
+
+test('Nachzügler kommt in eins der kleinsten Teams, Teamname wird ergänzt', () => {
+  const t = T.neuesTurnier();
+  t.losen = true;
+  for (let i = 0; i < 7; i++) T.spielerHinzufuegen(t, `S${i}`);
+  T.starten(t, () => 0); // 3 Teams: 2, 2, 3
+  const team = T.nachzueglerHinzufuegen(t, 'Paul', () => 0.99);
+  assert.equal(team.spieler.length, 3);
+  assert.ok(team.name.endsWith('& Paul'));
+  assert.deepEqual(t.teams.map(x => x.spieler.length).sort(), [2, 3, 3]);
+  assert.throws(() => T.nachzueglerHinzufuegen(t, 'paul'), /schon eingetragen/);
+});
+
+test('Auszeichnungen: meiste Becher, beste Abwehr, zu null, Sudden Death', () => {
+  const t = turnier(4); // 1 Gruppe, 6 Spiele, dann Finale
+  setze(t, 't1', 't2', 6, 0);
+  setze(t, 't1', 't3', 5, 5);
+  setze(t, 't1', 't4', 6, 1);
+  setze(t, 't2', 't3', 2, 6);
+  setze(t, 't2', 't4', 3, 6);
+  setze(t, 't3', 't4', 6, 4);
+  spiele(t, 4, 4, 0); // Finale per Sudden Death
+  const a = Object.fromEntries(T.auszeichnungen(t).map(x => [x.titel, x.teams]));
+  const f = T.teamsVon(t, T.spielById(t, 'F'));
+  assert.ok(a['Meiste Becher'].includes('t1') || a['Meiste Becher'].includes('t3'));
+  assert.deepEqual(a['Zu-null-Könige'], ['t1']);
+  assert.deepEqual(a['Sudden-Death-Held'], [f[0]]);
+  assert.ok(a['Beste Abwehr'].length >= 1);
 });

@@ -209,3 +209,11 @@ h3 { font-size: 17px; letter-spacing: .06em; color: var(--schaum); margin-bottom
 .ich-wahl select { flex: 1; min-width: 180px; color: var(--schaum); }
 .ich-status { margin-top: 10px; font-size: 16px; }
 .ich-status b { color: var(--bernstein); }
+.ich-wach { display: flex; gap: 10px; align-items: center; margin-top: 12px; font-size: 14px; color: var(--neben); }
+.ich-wach input { width: 20px; height: 20px; flex-shrink: 0; }
+.haengt { position: sticky; top: 0; z-index: 20; background: var(--bernstein); color: var(--holz); text-align: center; font-weight: 700; font-size: 14px; padding: 8px 14px; }
+.meldung.gut { background: var(--flaeche-hoch); }
+.platz3 { max-width: 260px; margin: 28px auto 0; }
+.teilen { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.qr { width: 220px; height: 220px; border-radius: 10px; }
+.teilen .hinweis { margin: 0; }

@@ -45,7 +45,7 @@
       return `<section class="ich${dran ? ' dran' : ''}">
         <label class="ich-wahl">Wer bist du? <select class="feld" id="ich"><option value="">Name wählen …</option>
           ${werte.map((w, i) => `<option value="${UI.esc(w)}" ${w === ich ? 'selected' : ''}>${UI.esc(namen[i])}</option>`).join('')}</select></label>
-        <p class="ich-status">${status}</p>${ich && werte.includes(ich) ? benachrichtigungHtml() : ''}</section>`;
+        <p class="ich-status">${status}</p>${ich && werte.includes(ich) ? benachrichtigungHtml() + wachHtml() : ''}</section>`;
     }
 
     function benachrichtigungHtml() {
@@ -56,6 +56,10 @@
       if (Notification.permission === 'default') return '<button class="knopf" data-aktion="erlauben" style="margin-top:12px">Benachrichtigen, wenn ich dran bin</button>';
       return '<p class="hinweis">Nachrichten sind an. Lass die Seite dafür geöffnet, gern im Hintergrund.</p>';
     }
+
+    const wachHtml = () => 'wakeLock' in navigator ? `<label class="ich-wach"><input type="checkbox" id="wach" ${localStorage.getItem('bierpong-wach') ? 'checked' : ''}>
+      Bildschirm anlassen, damit keine Nachricht verloren geht (kostet Akku)</label>` : '';
+    if (localStorage.getItem('bierpong-wach')) UI.wachHalten(true);
 
     /** Einmalige Nachricht pro Spiel: "Mach dich bereit" und "Du bist dran". */
     async function melden() {
@@ -125,6 +129,10 @@
     }
 
     app.addEventListener('change', e => {
+      if (e.target.id === 'wach') {
+        e.target.checked ? localStorage.setItem('bierpong-wach', '1') : localStorage.removeItem('bierpong-wach');
+        return UI.wachHalten(e.target.checked);
+      }
       if (e.target.id !== 'ich') return;
       ich = e.target.value;
       localStorage.setItem('bierpong-ich', ich);

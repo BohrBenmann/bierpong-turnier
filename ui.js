@@ -40,6 +40,19 @@ export function glasHtml(t, s) {
     <div class="bier"><i></i><i></i><i></i><i></i><i></i></div><span class="eich">0,3 l</span></div>`;
 }
 
+// Bildschirm wach halten (Screen Wake Lock); der Browser gibt die Sperre beim Wegschalten frei, also beim Zurückkommen neu holen.
+let sperre = null, wach = false;
+export async function wachHalten(an) {
+  wach = an;
+  if (!('wakeLock' in navigator)) return false;
+  if (!wachHalten.lauscht) {
+    wachHalten.lauscht = true;
+    document.addEventListener('visibilitychange', () => wach && document.visibilityState === 'visible' && wachHalten(true));
+  }
+  if (!an) { await sperre?.release().catch(() => {}); sperre = null; return true; }
+  try { sperre = await navigator.wakeLock.request('screen'); return true; } catch { return false; }
+}
+
 // shortcut: Restzeit wird mit der Uhr des jeweiligen Geräts gerechnet; bei falsch gestellter Uhr weicht sie ab.
 export function uhrenAktualisieren() {
   const jetzt = Date.now();
@@ -99,18 +112,33 @@ function koSpielHtml(t, s) {
 
 /** Gespiegelter Baum: links und rechts laufen die Teams von außen auf das Finale in der Mitte zu. */
 export function koHtml(t) {
-  const f = t.spiele.find(s => s.stufe === 3);
+  const f = T.spielById(t, 'F'), p3 = T.spielById(t, 'P3');
   const aeste = f.von.filter(q => q.startsWith('S:')).map(q => ebenen(t, q.slice(2)));
   const seite = (ast, seite) => `<div class="baum-seite ${seite}">${ast.map(runde => `<div class="baum-runde">${runde.length > 1
     ? runde.filter((_, i) => i % 2 === 0).map((s, i) => `<div class="paar"><div class="slot">${koSpielHtml(t, s)}</div><div class="slot">${koSpielHtml(t, runde[2 * i + 1])}</div></div>`).join('')
     : `<div class="slot">${koSpielHtml(t, runde[0])}</div>`}</div>`).join('')}</div>`;
   return `<div class="baum${aeste.length ? '' : ' solo'}">${aeste.length ? seite(aeste[0], 'links') : ''}
     <div class="baum-mitte"><div class="slot"><div class="pokal">${glasHtml(t, null)}</div>${koSpielHtml(t, f)}</div></div>
-    ${aeste.length ? seite(aeste[1], 'rechts') : ''}</div>`;
+    ${aeste.length ? seite(aeste[1], 'rechts') : ''}</div>
+    ${p3 ? `<div class="platz3">${koSpielHtml(t, p3)}</div>` : ''}`;
 }
+
+const AUSZEICHNUNG_WERT = {
+  'Meiste Becher': w => `${w} Becher`,
+  'Beste Abwehr': w => `Ø ${w.toFixed(1).replace('.', ',')} kassiert`,
+  'Zu-null-Könige': w => `${w}× zu null`,
+  'Sudden-Death-Held': w => `${w}× im Sudden Death`,
+};
 
 export function championHtml(t) {
   const c = T.champion(t);
-  return c ? `<section class="champion">${glasHtml(t, null)}
-    <div><h2>Prost auf ${teamName(t, c)}!</h2><p>Turniersieger</p></div></section>` : '';
+  if (!c) return '';
+  const [, zweiter, dritter] = T.podest(t);
+  const zeile = (links, mitte, rechts = '') => `<div class="zeile"><span class="runde">${links}</span><span class="teams">${mitte}</span>${rechts}</div>`;
+  return `<section class="champion">${glasHtml(t, null)}
+    <div><h2>Prost auf ${teamName(t, c)}!</h2><p>Turniersieger</p></div></section>
+    <h2>Podest und Auszeichnungen</h2><div class="liste">
+      ${zeile('2. Platz', teamName(t, zweiter))}${dritter ? zeile('3. Platz', teamName(t, dritter)) : ''}
+      ${T.auszeichnungen(t).map(a => zeile(a.titel, a.teams.map(id => teamName(t, id)).join(', '), `<span class="ergebnis">${AUSZEICHNUNG_WERT[a.titel](a.wert)}</span>`)).join('')}
+    </div>`;
 }

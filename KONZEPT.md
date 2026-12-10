@@ -26,7 +26,7 @@ Nur die Turnierleitung schreibt → keine widersprüchlichen Ergebnisse.
 - Unentschieden gibt es nicht. Endet die Zeit mit Gleichstand an Bechern: **Sudden Death**,
   wer zuerst trifft, gewinnt. Die Turnierleitung trägt dann den Sieger ein.
 - Nach 2 Gruppen: **Halbfinale**, dann Finale.
-- Kein Spiel um Platz 3 (spart Zeit). *(Standard, änderbar)*
+- Spiel um Platz 3 zwischen den Halbfinal-Verlierern, vor dem Finale.
 
 ## Modus (passt sich der Teamanzahl an)
 Die App teilt die Teams nach dem Turnierstart zufällig und möglichst gleich groß auf.
@@ -34,7 +34,7 @@ Die App teilt die Teams nach dem Turnierstart zufällig und möglichst gleich gr
 | Teams | Gruppen | danach | Spiele (Beispiel) |
 |---|---|---|---|
 | 3–5 | 1 Gruppe | Finale: 1. gegen 2. | 5 Teams: 10 + 1 = 11 |
-| 6–10 | 2 Gruppen | Halbfinale A1–B2, B1–A2, dann Finale | 7 Teams: 6 + 3 + 3 = 12 |
+| 6–10 | 2 Gruppen | Halbfinale A1–B2, B1–A2, Platz 3, dann Finale | 7 Teams: 6 + 3 + 4 = 13 |
 | 11–16 | 4 Gruppen | Viertelfinale (Gruppenerste gegen Gruppenzweite über Kreuz), HF, Finale | 12 Teams: 4 × 3 + 7 = 19 |
 
 **Dauer 7 Teams**, ca. 10 min pro Spiel + Wechsel: 1 Tisch ≈ 2–2,5 h, 2 Tische ≈ 1,5 h.

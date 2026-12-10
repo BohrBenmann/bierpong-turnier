@@ -2,6 +2,7 @@
 import * as T from './turnier.js';
 import * as UI from './ui.js';
 import { laden, speichern, pinPruefen, testmodus } from './store.js';
+import qrcode from './vendor/qrcode.mjs';
 
 const app = document.getElementById('app');
 const PIN_SCHLUESSEL = 'bierpong-pin';
@@ -9,9 +10,9 @@ let t = null;
 let pin = localStorage.getItem(PIN_SCHLUESSEL);
 let bearbeite = null; // id des Ergebnisses, das gerade korrigiert wird
 
-function meldung(text) {
+function meldung(text, gut = false) {
   const el = document.createElement('div');
-  el.className = 'meldung';
+  el.className = gut ? 'meldung gut' : 'meldung';
   el.textContent = text;
   document.body.append(el);
   setTimeout(() => el.remove(), 4000);
@@ -23,13 +24,34 @@ async function aktion(fn) {
   } catch (e) {
     return meldung(e.message); // Eingabefehler: nichts wurde geändert, Eingaben bleiben stehen
   }
+  zeichnen();
+  await sichern();
+}
+
+// Ohne Verbindung bleibt der Stand im Gerät (auch über Neuladen hinweg) und wird alle 5 s erneut gesendet.
+const UNGESPEICHERT = 'bierpong-ungespeichert';
+let version = 0, wiederholen = null;
+
+async function sichern() {
+  clearTimeout(wiederholen);
+  const v = ++version;
+  localStorage.setItem(UNGESPEICHERT, JSON.stringify(t));
   try {
     await speichern(pin, t);
+    if (v === version) { localStorage.removeItem(UNGESPEICHERT); haengt(false); }
   } catch (e) {
-    meldung(`Speichern fehlgeschlagen: ${e.message}`);
-    t = (await laden().catch(() => null)) ?? t; // gespeicherten Stand anzeigen
+    if (v !== version) return;
+    if (/PIN/.test(e.message)) { haengt(false); meldung(e.message); return login(); }
+    haengt(true);
+    wiederholen = setTimeout(sichern, 5000);
   }
-  zeichnen();
+}
+
+function haengt(ja) {
+  let el = document.getElementById('haengt');
+  if (!ja) return el?.remove();
+  if (el) return;
+  document.body.insertAdjacentHTML('afterbegin', '<div class="haengt" id="haengt" role="status">Nicht gespeichert – keine Verbindung. Ich versuche es weiter, deine Eingaben bleiben erhalten.</div>');
 }
 
 // ---------- Start / Login ----------
@@ -38,14 +60,21 @@ if (testmodus) document.body.insertAdjacentHTML('afterbegin',
   '<div class="testmodus">Testmodus – Daten liegen nur in diesem Browser. Für den echten Einsatz config.js ausfüllen.</div>');
 
 async function start() {
-  if (!pin || !(await pinPruefen(pin).catch(() => false))) return login();
-  try {
-    t = (await laden()) ?? T.neuesTurnier();
-  } catch (e) {
-    app.innerHTML = `<p class="leer">Verbindung fehlgeschlagen: ${UI.esc(e.message)}. Seite neu laden.</p>`;
-    return;
+  const offen = localStorage.getItem(UNGESPEICHERT);
+  if (pin && offen) { // noch nicht gesendeter Stand hat Vorrang vor dem Server
+    t = JSON.parse(offen);
+    sichern();
+  } else {
+    if (!pin || !(await pinPruefen(pin).catch(() => false))) return login();
+    try {
+      t = (await laden()) ?? T.neuesTurnier();
+    } catch (e) {
+      app.innerHTML = `<p class="leer">Verbindung fehlgeschlagen: ${UI.esc(e.message)}. Seite neu laden.</p>`;
+      return;
+    }
   }
   zeichnen();
+  UI.wachHalten(true);
   setInterval(UI.uhrenAktualisieren, 1000);
 }
 
@@ -91,10 +120,25 @@ function vorschau(n) {
   if (n > 16) return 'Maximal 16 Teams.';
   const g = T.gruppenAnzahl(n);
   const groessen = Array.from({ length: g }, (_, i) => Math.floor(n / g) + (i < n % g ? 1 : 0));
-  const spiele = groessen.reduce((s, k) => s + (k * (k - 1)) / 2, 0) + { 1: 1, 2: 3, 4: 7 }[g];
+  const spiele = groessen.reduce((s, k) => s + (k * (k - 1)) / 2, 0) + { 1: 1, 2: 4, 4: 8 }[g];
   const minuten = Math.round((spiele * 12) / t.tische); // ~10 min Spiel + 2 min Wechsel
   return `${n} Teams → ${g === 1 ? '1 Gruppe' : `${g} Gruppen (${groessen.join(' + ')} Teams)`}, ${spiele} Spiele,
     ca. ${Math.floor(minuten / 60)} h ${minuten % 60} min bei ${t.tische} Tisch${t.tische > 1 ? 'en' : ''}.`;
+}
+
+/** Link und QR-Code zur Zuschauerseite (dunkel auf hell, sonst scannen manche Kameras schlecht). */
+function linkHtml() {
+  const url = new URL('./', location.href).href;
+  const qr = qrcode(0, 'M');
+  qr.addData(url);
+  qr.make();
+  const n = qr.getModuleCount();
+  let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c + 4} ${r + 4}h1v1h-1z`;
+  return `<h2>Für alle Mitspielenden</h2><div class="teilen">
+    <svg class="qr" viewBox="0 0 ${n + 8} ${n + 8}" role="img" aria-label="QR-Code zur Zuschauerseite" shape-rendering="crispEdges">
+      <rect width="100%" height="100%" fill="#f6efe1"/><path d="${d}" fill="#1b1410"/></svg>
+    <p class="hinweis">Abfotografieren lassen oder Handy herumzeigen.<br><a href="./">${UI.esc(url)}</a></p></div>`;
 }
 
 function vorbereitungHtml() {
@@ -122,7 +166,8 @@ function vorbereitungHtml() {
     </form>
     ${liste.length ? `<div class="liste">${liste.join('')}</div>` : ''}
     <p class="hinweis">${losen && spieler.length ? `${spieler.length} Spieler → ${n} Teams zu ${t.teamgroesse}${rest ? `, ${rest} ${rest === 1 ? 'Team bekommt' : 'Teams bekommen'} eine Person mehr` : ''}.<br>` : ''}${vorschau(n)}</p>
-    <button class="knopf" data-aktion="starten" ${n < 3 || n > 16 ? 'disabled' : ''}>${losen ? 'Teams und Gruppen auslosen, Turnier starten' : 'Gruppen auslosen und Turnier starten'}</button>`;
+    <button class="knopf" data-aktion="starten" ${n < 3 || n > 16 ? 'disabled' : ''}>${losen ? 'Teams und Gruppen auslosen, Turnier starten' : 'Gruppen auslosen und Turnier starten'}</button>
+    ${linkHtml()}`;
 }
 
 function becherAuswahl(seite, wert) {
@@ -185,9 +230,15 @@ function turnierHtml() {
         ${T.korrigierbar(t, s) ? `<button class="knopf leise" data-aktion="korrigieren" data-id="${s.id}">Korrigieren</button>` : ''}</div>`;
     }).join('')}</div>` : '<p class="leer">Noch keine Ergebnisse. Der erste Becher wartet.</p>'}
 
+    ${t.losen && !T.champion(t) ? `<h2>Nachzügler</h2>
+    <form id="nachzuegler" class="formular">
+      <input class="feld" id="nachzueglername" placeholder="Name" maxlength="20" required>
+      <button class="knopf leise">In ein Team losen</button>
+    </form>
+    <p class="hinweis">Kommt in eins der kleinsten Teams, der Teamname wird ergänzt.</p>` : ''}
+
     <h2>Einstellungen</h2>${einstellungenHtml()}
-    <p class="hinweis">Link für alle Mitspielenden: <a href="./">${UI.esc(new URL('./', location.href).href)}</a><br>
-      Tipp: Im Browser über „Teilen“ → „QR-Code“ lässt sich daraus ein QR-Code für die Tische machen.</p>
+    ${linkHtml()}
     <div class="gefahrzone">
       <button class="knopf gefahr" data-aktion="neu-auslosen">Ergebnisse löschen und neu auslosen</button>
       <button class="knopf gefahr" data-aktion="alles-loeschen">Komplettes Turnier löschen</button>
@@ -236,6 +287,12 @@ app.addEventListener('click', e => {
 });
 
 app.addEventListener('submit', e => {
+  if (e.target.id === 'nachzuegler') {
+    e.preventDefault();
+    let team = null;
+    return aktion(() => { team = T.nachzueglerHinzufuegen(t, document.getElementById('nachzueglername').value); })
+      .then(() => team && meldung(`Spielt jetzt bei „${team.name}“.`, true));
+  }
   if (e.target.id !== 'neu') return;
   e.preventDefault();
   const feld = document.getElementById('teamname');
