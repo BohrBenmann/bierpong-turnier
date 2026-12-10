@@ -240,3 +240,5 @@ h3 { font-size: 17px; letter-spacing: .06em; color: var(--schaum); margin-bottom
 
 /* Farbig markierte Teams (Zuschauerseite): Farbe kommt aus <style id="team-farben">, hier nur die Form */
 .zuschauer .tn { cursor: pointer; }
+
+.teilen .knopf { margin-top: 12px; }

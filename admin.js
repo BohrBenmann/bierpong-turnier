@@ -199,7 +199,8 @@ function linkHtml() {
   return `<h2>Für alle Mitspielenden</h2><div class="teilen">
     <svg class="qr" viewBox="0 0 ${n + 8} ${n + 8}" role="img" aria-label="QR-Code zur Zuschauerseite" shape-rendering="crispEdges">
       <rect width="100%" height="100%" fill="#f6efe1"/><path d="${d}" fill="#1b1410"/></svg>
-    <p class="hinweis">Abfotografieren lassen oder Handy herumzeigen.<br><a href="./">${UI.esc(url)}</a></p></div>`;
+    <div><p class="hinweis">Abfotografieren lassen oder Handy herumzeigen.<br><a href="./">${UI.esc(url)}</a></p>
+    <button class="knopf leise" data-aktion="qr-drucken">QR-Code drucken</button></div></div>`;
 }
 
 function profiHinweis(teams) {
@@ -333,6 +334,16 @@ app.addEventListener('click', e => {
   const id = knopf.dataset.id;
   switch (knopf.dataset.aktion) {
     case 'rueckgaengig': return rueckgaengig();
+    case 'qr-drucken': { // eigenes Fenster mit nur dem Code, sonst druckt der Browser die ganze (leere) Seitenlänge mit
+      const svg = document.querySelector('.qr').outerHTML.replace('#f6efe1', '#fff').replace('#1b1410', '#000');
+      const w = open('', '_blank');
+      if (!w) return meldung('Das Druckfenster wurde blockiert. Bitte Pop-ups für diese Seite erlauben.');
+      w.document.write(`<!doctype html><title>QR-Code</title><style>@page{margin:0}body{margin:0;height:100vh;display:grid;place-items:center}svg{width:14cm;height:14cm}</style>${svg}`);
+      w.document.close();
+      w.focus();
+      w.print();
+      return;
+    }
     case 'loeschen': return aktion(() => T.teamLoeschen(t, id), 'Team gelöscht');
     case 'spieler-loeschen': return aktion(() => T.spielerLoeschen(t, knopf.dataset.name), `${knopf.dataset.name} gelöscht`);
     case 'profi': return aktion(() => T.profiUmschalten(t, knopf.dataset.name), `Stern bei ${knopf.dataset.name}`);
