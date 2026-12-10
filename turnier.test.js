@@ -225,3 +225,18 @@ test('Auszeichnungen: meiste Becher, beste Abwehr, zu null, Sudden Death', () =>
   assert.deepEqual(a['Sudden-Death-Held'], [f[0]]);
   assert.ok(a['Beste Abwehr'].length >= 1);
 });
+
+test('Profis landen in verschiedenen Teams, die Extra-Person bekommt ein Team ohne Profi', () => {
+  for (let lauf = 0; lauf < 20; lauf++) {
+    const t = T.neuesTurnier();
+    t.losen = true;
+    for (let i = 0; i < 9; i++) T.spielerHinzufuegen(t, `S${i}`);
+    ['S0', 'S1', 'S2'].forEach(n => T.profiUmschalten(t, n));
+    T.starten(t); // 4 Teams: 2, 2, 2, 3
+    const profisJeTeam = t.teams.map(x => x.spieler.filter(n => t.profis.includes(n)).length);
+    assert.ok(profisJeTeam.every(z => z <= 1), 'höchstens ein Profi pro Team');
+    const gross = t.teams.find(x => x.spieler.length === 3);
+    assert.equal(gross.spieler.filter(n => t.profis.includes(n)).length, 0);
+    assert.deepEqual(t.teams.flatMap(x => x.spieler).sort(), [...t.spieler].sort());
+  }
+});

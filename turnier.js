@@ -6,7 +6,7 @@ const GRUPPEN_NAMEN = 'ABCD';
 const KO_RUNDEN = { VF: 'Viertelfinale', HF: 'Halbfinale', P: 'Spiel um Platz 3', F: 'Finale' };
 
 export function neuesTurnier() {
-  return { name: "Big B's Bierpong Battle", tische: 1, spielzeitMin: 20, losen: false, teamgroesse: 2, spieler: [], teams: [], gruppen: [], spiele: [], los: [] };
+  return { name: "Big B's Bierpong Battle", tische: 1, spielzeitMin: 20, losen: false, teamgroesse: 2, spieler: [], profis: [], teams: [], gruppen: [], spiele: [], los: [] };
 }
 
 export function gruppenAnzahl(n) {
@@ -54,6 +54,13 @@ export function spielerHinzufuegen(t, name) {
 
 export function spielerLoeschen(t, name) {
   t.spieler = t.spieler.filter(n => n !== name);
+  t.profis = (t.profis ?? []).filter(n => n !== name);
+}
+
+/** Profis landen beim Losen in verschiedenen Teams (solange es genug Teams gibt). */
+export function profiUmschalten(t, name) {
+  t.profis ??= [];
+  t.profis = t.profis.includes(name) ? t.profis.filter(n => n !== name) : [...t.profis, name];
 }
 
 const teamNameAus = g => (g.length > 1 ? `${g.slice(0, -1).join(', ')} & ${g.at(-1)}` : g[0]);
@@ -75,10 +82,16 @@ export const losTeams = (n, groesse) => Math.floor(n / groesse);
 
 /** Teams aus den Spielern losen; übrige Spieler machen zufällige Teams eine Person größer. */
 export function teamsLosen(t, zufall = Math.random) {
-  const k = t.teamgroesse, sp = mischen([...t.spieler], zufall), n = losTeams(sp.length, k);
-  if (n < 3 || n > 16) throw new Error(`Mit ${sp.length} Spielern und Teams zu ${k} entstehen ${n} Teams, gebraucht werden 3 bis 16.`);
-  const teams = Array.from({ length: n }, (_, i) => sp.slice(i * k, i * k + k));
-  sp.slice(n * k).forEach((name, i) => teams[i].push(name)); // sp ist gemischt, also trifft es zufällige Teams
+  const k = t.teamgroesse, profis = new Set(t.profis ?? []), n = losTeams(t.spieler.length, k);
+  if (n < 3 || n > 16) throw new Error(`Mit ${t.spieler.length} Spielern und Teams zu ${k} entstehen ${n} Teams, gebraucht werden 3 bis 16.`);
+  const teams = Array.from({ length: n }, () => []);
+  mischen(t.spieler.filter(x => profis.has(x)), zufall).forEach((name, i) => teams[i % n].push(name));
+  const profiZahl = team => team.filter(x => profis.has(x)).length;
+  // Rest jeweils ins kleinste Team; bei Gleichstand ins Team mit weniger Profis (die eine Person mehr geht also an ein Team ohne Profi).
+  for (const name of mischen(t.spieler.filter(x => !profis.has(x)), zufall)) {
+    const ziel = teams.reduce((a, b) => (b.length < a.length || (b.length === a.length && profiZahl(b) < profiZahl(a)) ? b : a));
+    ziel.push(name);
+  }
   t.teams = teams.map(g => ({ id: crypto.randomUUID().slice(0, 8), name: teamNameAus(g), spieler: g }));
 }
 

@@ -217,3 +217,7 @@ h3 { font-size: 17px; letter-spacing: .06em; color: var(--schaum); margin-bottom
 .teilen { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
 .qr { width: 220px; height: 220px; border-radius: 10px; }
 .teilen .hinweis { margin: 0; }
+.stern { margin-left: auto; width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; border-radius: 10px; cursor: pointer; }
+.stern svg { width: 24px; height: 24px; fill: none; stroke: var(--neben); stroke-width: 1.6; stroke-linejoin: round; }
+.stern:hover svg { stroke: var(--bernstein); }
+.stern[aria-pressed="true"] svg { fill: var(--bernstein); stroke: var(--bernstein); }

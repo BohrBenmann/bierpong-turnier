@@ -141,13 +141,24 @@ function linkHtml() {
     <p class="hinweis">Abfotografieren lassen oder Handy herumzeigen.<br><a href="./">${UI.esc(url)}</a></p></div>`;
 }
 
+function profiHinweis(teams) {
+  const p = (t.profis ?? []).length;
+  if (!p) return 'Tipp: Die besten Spieler mit dem Stern als Profi markieren, dann landen sie in verschiedenen Teams. Gäste sehen das nicht.';
+  return p > teams ? `${p} Profis, aber nur ${teams} Teams: Manche Teams bekommen zwei.` : `${p} ${p === 1 ? 'Profi' : 'Profis'}, jeder in einem anderen Team.`;
+}
+
 function vorbereitungHtml() {
   const losen = !!t.losen, spieler = t.spieler ?? [];
   const n = losen ? T.losTeams(spieler.length, t.teamgroesse) : t.teams.length;
   const rest = losen ? spieler.length - n * t.teamgroesse : 0;
   const liste = losen
-    ? spieler.map(name => `<div class="zeile"><span class="teams">${UI.esc(name)}</span>
-        <button class="knopf leise" data-aktion="spieler-loeschen" data-name="${UI.esc(name)}">Löschen</button></div>`)
+    ? spieler.map(name => {
+      const profi = (t.profis ?? []).includes(name);
+      return `<div class="zeile"><span class="teams">${UI.esc(name)}</span>
+        <button class="stern" aria-pressed="${profi}" aria-label="${UI.esc(name)} als Profi markieren" title="Profi" data-aktion="profi" data-name="${UI.esc(name)}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg></button>
+        <button class="knopf leise" data-aktion="spieler-loeschen" data-name="${UI.esc(name)}">Löschen</button></div>`;
+    })
     : t.teams.map(x => `<div class="zeile">
         <input class="feld teams" data-umbenennen="${x.id}" value="${UI.esc(x.name)}" maxlength="30">
         <button class="knopf leise" data-aktion="loeschen" data-id="${x.id}">Löschen</button></div>`);
@@ -165,7 +176,8 @@ function vorbereitungHtml() {
       <button class="knopf">Hinzufügen</button>
     </form>
     ${liste.length ? `<div class="liste">${liste.join('')}</div>` : ''}
-    <p class="hinweis">${losen && spieler.length ? `${spieler.length} Spieler → ${n} Teams zu ${t.teamgroesse}${rest ? `, ${rest} ${rest === 1 ? 'Team bekommt' : 'Teams bekommen'} eine Person mehr` : ''}.<br>` : ''}${vorschau(n)}</p>
+    <p class="hinweis">${losen && spieler.length ? `${spieler.length} Spieler → ${n} Teams zu ${t.teamgroesse}${rest ? `, ${rest} ${rest === 1 ? 'Team bekommt' : 'Teams bekommen'} eine Person mehr` : ''}.<br>
+      ${profiHinweis(n)}<br>` : ''}${vorschau(n)}</p>
     <button class="knopf" data-aktion="starten" ${n < 3 || n > 16 ? 'disabled' : ''}>${losen ? 'Teams und Gruppen auslosen, Turnier starten' : 'Gruppen auslosen und Turnier starten'}</button>
     ${linkHtml()}`;
 }
@@ -259,9 +271,10 @@ app.addEventListener('click', e => {
   switch (knopf.dataset.aktion) {
     case 'loeschen': return aktion(() => T.teamLoeschen(t, id));
     case 'spieler-loeschen': return aktion(() => T.spielerLoeschen(t, knopf.dataset.name));
+    case 'profi': return aktion(() => T.profiUmschalten(t, knopf.dataset.name));
     case 'modus': return aktion(() => { t.losen = !!knopf.dataset.wert; t.teamgroesse ??= 2; t.spieler ??= []; });
     case 'starten':
-      if (confirm(t.losen ? 'Teams und Gruppen jetzt auslosen? Danach kann niemand mehr dazukommen.' : 'Gruppen jetzt auslosen? Danach können keine Teams mehr hinzugefügt oder gelöscht werden.')) aktion(() => T.starten(t));
+      if (confirm(t.losen ? 'Teams und Gruppen jetzt auslosen?' : 'Gruppen jetzt auslosen? Danach können keine Teams mehr hinzugefügt oder gelöscht werden.')) aktion(() => T.starten(t));
       return;
     case 'starten-spiel': return aktion(() => T.spielStarten(t, id));
     case 'abbrechen':
