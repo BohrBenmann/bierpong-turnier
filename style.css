@@ -21,7 +21,7 @@ body { margin: 0; font: 16px/1.45 -apple-system, system-ui, "Segoe UI", Roboto, 
 ::selection { background: var(--bernstein); color: var(--holz); }
 :focus-visible { outline: 2px solid var(--bernstein); outline-offset: 2px; border-radius: 6px; }
 a { color: var(--bernstein-hell); text-underline-offset: 3px; }
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 p { margin: 0; }
 
 main { max-width: 980px; margin: 0 auto; padding: 0 18px 56px; }
@@ -221,3 +221,19 @@ h3 { font-size: 17px; letter-spacing: .06em; color: var(--schaum); margin-bottom
 .stern svg { width: 24px; height: 24px; fill: none; stroke: var(--neben); stroke-width: 1.6; stroke-linejoin: round; }
 .stern:hover svg { stroke: var(--bernstein); }
 .stern[aria-pressed="true"] svg { fill: var(--bernstein); stroke: var(--bernstein); }
+.haengt .knopf { min-height: 32px; padding: 4px 12px; margin-left: 8px; color: var(--holz); box-shadow: inset 0 0 0 1.5px var(--holz); }
+.rueck { margin-top: 20px; }
+.regeln-feld { width: 100%; font-size: 15px; line-height: 1.5; resize: vertical; }
+
+/* Regeln für Gäste */
+.kopf-zeile { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; }
+.kopf-zeile .stand { margin-top: 0; }
+.regeln-knopf { flex-shrink: 0; }
+.regeln { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 48px); padding: 0; border: 0; border-radius: var(--radius); background: var(--flaeche); color: var(--schaum); }
+.regeln::backdrop { background: rgba(10, 7, 5, .7); }
+.regeln-kopf { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: var(--flaeche); border-bottom: 1px solid var(--naht); }
+.regeln-kopf h2 { margin: 0; color: var(--schaum); }
+.regeln-text { padding: 6px 20px 22px; }
+.regeln-text h3 { margin: 20px 0 8px; color: var(--bernstein); }
+.regeln-text ul { margin: 0; padding-left: 20px; }
+.regeln-text li, .regeln-text p { margin: 6px 0; }

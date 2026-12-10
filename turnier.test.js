@@ -240,3 +240,17 @@ test('Profis landen in verschiedenen Teams, die Extra-Person bekommt ein Team oh
     assert.deepEqual(t.teams.flatMap(x => x.spieler).sort(), [...t.spieler].sort());
   }
 });
+
+test('Startzeit-Schätzung: Tische werden der Reihe nach frei', () => {
+  const t = turnier(4);
+  t.tische = 2;
+  const min = 60000, jetzt = 100 * min;
+  const [a, b] = T.offen(t);
+  T.spielStarten(t, a.id, jetzt - 20 * min); // mit 10+2 min Standarddauer schon überfällig
+  T.ergebnis(t, a.id, 6, 2, undefined, jetzt - 10 * min); // dauerte 10 min → Dauer 12 min
+  T.spielStarten(t, b.id, jetzt - 6 * min); // läuft noch ca. 6 min
+  assert.equal(T.spielDauer(t), 12 * min);
+  assert.equal(T.geschaetzterStart(t, 0, jetzt), jetzt);           // Tisch 1 ist frei
+  assert.equal(T.geschaetzterStart(t, 1, jetzt), jetzt + 6 * min); // Tisch 2 wird frei
+  assert.equal(T.geschaetzterStart(t, 2, jetzt), jetzt + 12 * min);
+});

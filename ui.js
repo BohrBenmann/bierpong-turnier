@@ -1,5 +1,6 @@
 // Gemeinsame Anzeige-Bausteine für Turnierleitung und Zuschauer (HTML als Text).
 import * as T from './turnier.js';
+import { VERSION } from './version.js';
 
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const teamName = (t, id) => esc(t.teams.find(x => x.id === id)?.name ?? '?');
@@ -10,6 +11,27 @@ export function nameHtml(name) {
   const b = woerter[0]?.[0]?.toLowerCase();
   const alliteration = woerter.filter(w => w[0]?.toLowerCase() === b).length >= 3;
   return woerter.map(w => (alliteration && w[0].toLowerCase() === b ? `<b>${esc(w[0])}</b>${esc(w.slice(1))}` : esc(w))).join(' ');
+}
+
+/** Regeltext der Turnierleitung als HTML: "# " Überschrift, "- " Aufzählung, sonst Absatz. */
+export function regelnHtml(text) {
+  let html = '', liste = false;
+  for (const zeile of String(text).split('\n').map(z => z.trim())) {
+    const punkt = zeile.startsWith('- ');
+    if (liste && !punkt) { html += '</ul>'; liste = false; }
+    if (!zeile) continue;
+    if (punkt) { if (!liste) { html += '<ul>'; liste = true; } html += `<li>${esc(zeile.slice(2))}</li>`; }
+    else if (zeile.startsWith('#')) html += `<h3>${esc(zeile.replace(/^#+\s*/, ''))}</h3>`;
+    else html += `<p>${esc(zeile)}</p>`;
+  }
+  return html + (liste ? '</ul>' : '');
+}
+
+/** "ca. 21:40" (auf 5 min gerundet) oder "gleich". */
+export function uhrzeitText(ms, jetzt = Date.now()) {
+  if (ms - jetzt < 3 * 60000) return 'gleich';
+  const gerundet = new Date(Math.round(ms / 300000) * 300000);
+  return `ca. ${gerundet.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`;
 }
 
 /** Wo steht das Turnier gerade? */
@@ -38,6 +60,24 @@ export function glasHtml(t, s) {
   const daten = s ? ` data-ende="${s.start + t.spielzeitMin * 60000}" data-dauer="${t.spielzeitMin * 60000}"` : '';
   return `<div class="glas${s ? '' : ' voll'}"${daten} aria-hidden="true">
     <div class="bier"><i></i><i></i><i></i><i></i><i></i></div><span class="eich">0,3 l</span></div>`;
+}
+
+// GitHub Pages lässt Browser Dateien 10 min zwischenspeichern. Neuere version.js auf dem Server → Hinweis zum Neuladen.
+const DATEIEN = ['./', 'index.html', 'admin.html', 'admin.js', 'ui.js', 'turnier.js', 'store.js', 'config.js', 'version.js', 'style.css', 'sw.js', 'vendor/qrcode.mjs'];
+export function versionPruefen() {
+  const pruefen = async () => {
+    const text = await fetch('version.js', { cache: 'no-store' }).then(r => r.text()).catch(() => '');
+    const neu = text.match(/VERSION = '([^']+)'/)?.[1];
+    if (!neu || neu === VERSION || document.getElementById('neue-version')) return;
+    document.body.insertAdjacentHTML('afterbegin', `<div class="haengt" id="neue-version" role="status">Es gibt eine neue Version der App.
+      <button class="knopf leise" id="neu-laden">Neu laden</button></div>`);
+    document.getElementById('neu-laden').onclick = async () => {
+      await Promise.all(DATEIEN.map(f => fetch(f, { cache: 'reload' }).catch(() => {}))); // Zwischenspeicher auffrischen
+      location.reload();
+    };
+  };
+  pruefen();
+  setInterval(pruefen, 60000);
 }
 
 // Bildschirm wach halten (Screen Wake Lock); der Browser gibt die Sperre beim Wegschalten frei, also beim Zurückkommen neu holen.

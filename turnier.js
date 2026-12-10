@@ -240,6 +240,41 @@ export function champion(t) {
 /** Noch nicht gestartete Spiele in Spielplan-Reihenfolge. */
 export const offen = t => t.spiele.filter(s => s.start == null && !gespielt(s));
 
+/** Ungefähre Dauer eines Spiels inkl. Tischwechsel: Schnitt des Abends, vorher 10 min. */
+export function spielDauer(t) {
+  const d = t.spiele.filter(s => s.ende && s.start).map(s => s.ende - s.start);
+  const schnitt = d.length ? d.reduce((a, b) => a + b, 0) / d.length : 10 * 60000;
+  return Math.min(schnitt, t.spielzeitMin * 60000) + 2 * 60000;
+}
+
+/** Geschätzter Start des i-ten wartenden Spiels (offen(t)[i]): jedes Spiel nimmt den Tisch, der als erster frei wird. */
+export function geschaetzterStart(t, i, jetzt = Date.now()) {
+  const dauer = spielDauer(t);
+  const frei = laufend(t).map(s => Math.max(jetzt, s.start + dauer));
+  while (frei.length < t.tische) frei.push(jetzt);
+  for (let k = 0; k <= i; k++) {
+    frei.sort((a, b) => a - b);
+    if (k === i) return frei[0];
+    frei[0] += dauer;
+  }
+}
+
+/** Vorschlag fürs Regelwerk; die Turnierleitung passt ihn vor dem Start gemeinsam mit allen an. */
+export function standardRegeln(t) {
+  return `# Turnier
+- ${BECHER} Becher pro Seite, höchstens ${t.spielzeitMin} Minuten pro Spiel.
+- Ist die Zeit um, gewinnt das Team mit mehr getroffenen Bechern.
+- Gruppenphase: Gleichstand ist ein Unentschieden. Sieg 2, Unentschieden 1, Niederlage 0 Punkte.
+- K.-o.-Runde: Bei Gleichstand Sudden Death, der nächste Treffer gewinnt.
+
+# Am Tisch (legen wir gemeinsam fest)
+- Ellbogen bleiben beim Wurf hinter der Tischkante.
+- Bounce-Treffer zählen: …
+- Beide Teams treffen in derselben Runde: …
+- Becher nachstellen (Re-Rack): … pro Spiel
+- Ball rollt zurück zum werfenden Team: …`;
+}
+
 /** Team eines Spielers (Losmodus) oder Team per id. */
 export const teamVon = (t, ich) => t.teams.find(x => x.id === ich || x.spieler?.includes(ich)) ?? null;
 
@@ -283,7 +318,7 @@ export function spielAbbrechen(t, id) {
   s.start = s.tisch = null;
 }
 
-export function ergebnis(t, id, becherA, becherB, sieger = null) {
+export function ergebnis(t, id, becherA, becherB, sieger = null, jetzt = Date.now()) {
   const s = spielById(t, id);
   for (const b of [becherA, becherB])
     if (!Number.isInteger(b) || b < 0 || b > BECHER) throw new Error(`Becher müssen zwischen 0 und ${BECHER} liegen.`);
@@ -293,6 +328,7 @@ export function ergebnis(t, id, becherA, becherB, sieger = null) {
   if (s.ko && becherA === becherB && !teams.includes(sieger))
     throw new Error('Gleichstand im K.-o.: Bitte den Sudden-Death-Sieger auswählen.');
   Object.assign(s, { becherA, becherB, sieger: s.ko && becherA === becherB ? sieger : null });
+  s.ende ??= jetzt; // Korrekturen ändern die Spieldauer nicht
 }
 
 /** Zurück zur Team-Eingabe; Teams bleiben erhalten. */

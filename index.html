@@ -11,7 +11,13 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="kopf"><h1 id="titel">Big B's Bierpong Battle</h1><p class="stand" id="stand"></p><p class="verbindung" id="verbindung" role="status"></p></header>
+  <header class="kopf"><h1 id="titel">Big B's Bierpong Battle</h1>
+    <div class="kopf-zeile"><p class="stand" id="stand"></p><button class="knopf leise regeln-knopf" id="regeln-knopf" hidden>Regeln</button></div>
+    <p class="verbindung" id="verbindung" role="status"></p></header>
+  <dialog class="regeln" id="regeln" aria-labelledby="regeln-titel">
+    <div class="regeln-kopf"><h2 id="regeln-titel">Regeln</h2><button class="knopf leise" id="regeln-zu">Schließen</button></div>
+    <div class="regeln-text" id="regeln-text"></div>
+  </dialog>
   <main id="app"><p class="leer">Lädt …</p></main>
   <script type="module">
     import * as T from './turnier.js';
@@ -39,7 +45,7 @@
         const im = mit.length ? `Du spielst mit ${UI.esc(mit.join(' & '))}. ` : '';
         if (T.champion(t) === team.id) status = `${im}Ihr habt das Turnier gewonnen. Prost!`;
         else if (n?.laeuft) { dran = true; status = `${im}<b>Du bist dran: Tisch ${n.s.tisch}, gegen ${gegnerVon(n.s, team.id)}.</b>`; }
-        else if (n) status = `${im}Als Nächstes: ${UI.esc(n.s.runde)} gegen ${gegnerVon(n.s, team.id)}. ${n.vorher === 0 ? '<b>Du bist als Nächstes dran.</b>' : `Noch ${n.vorher} ${n.vorher === 1 ? 'Spiel' : 'Spiele'} vor dir.`}`;
+        else if (n) status = `${im}Als Nächstes: ${UI.esc(n.s.runde)} gegen ${gegnerVon(n.s, team.id)}. ${n.vorher === 0 ? '<b>Du bist als Nächstes dran.</b>' : `Noch ${n.vorher} ${n.vorher === 1 ? 'Spiel' : 'Spiele'} vor dir.`} Start: ${UI.uhrzeitText(T.geschaetzterStart(t, n.vorher))}.`;
         else status = `${im}${T.champion(t) ? 'Das Turnier ist vorbei. Zeit für ein Bier.' : 'Gerade ist kein Spiel für dich angesetzt.'}`;
       }
       return `<section class="ich${dran ? ' dran' : ''}">
@@ -83,6 +89,8 @@
       if (!t) return (app.innerHTML = '<p class="leer" style="margin-top:28px">Hier gibt es noch kein Turnier. Der Gastgeber stellt bestimmt noch das Bier kalt.</p>');
       document.getElementById('titel').innerHTML = UI.nameHtml(t.name);
       document.getElementById('stand').textContent = UI.standText(t);
+      document.getElementById('regeln-knopf').hidden = false;
+      document.getElementById('regeln-text').innerHTML = UI.regelnHtml(t.regeln ?? T.standardRegeln(t));
       document.title = t.name;
       if (!T.gestartet(t)) {
         const gemeldet = t.losen ? (t.spieler ?? []) : t.teams.map(x => x.name);
@@ -97,9 +105,10 @@
       app.innerHTML = ichHtml() + (T.champion(t) ? `${UI.championHtml(t)}${ko}<h2>Gruppen</h2>${UI.tabellenHtml(t, true)}` : `
         <h2>Jetzt läuft</h2>${UI.laufendeHtml(t)}
         <h2>Als Nächstes</h2>
-        ${naechste.length ? `<div class="liste">${naechste.map(s => {
+        ${naechste.length ? `<div class="liste">${naechste.map((s, i) => {
           const [a, b] = UI.teamsHtml(t, s);
-          return `<div class="zeile"><span class="runde">${UI.esc(s.runde)}</span><span class="teams">${a} <span class="vs">vs</span> ${b}</span></div>`;
+          return `<div class="zeile"><span class="runde">${UI.esc(s.runde)}</span><span class="teams">${a} <span class="vs">vs</span> ${b}</span>
+            <span class="status">${UI.uhrzeitText(T.geschaetzterStart(t, i))}</span></div>`;
         }).join('')}</div>` : '<p class="leer">Nichts mehr angesetzt.</p>'}
         <h2>Gruppen</h2>${UI.tabellenHtml(t, true)}
         ${ko}`) + `
@@ -153,9 +162,15 @@
       document.getElementById('spiele').scrollIntoView({ behavior: 'smooth' });
     });
 
+    const regeln = document.getElementById('regeln');
+    document.getElementById('regeln-knopf').onclick = () => regeln.showModal();
+    document.getElementById('regeln-zu').onclick = () => regeln.close();
+    regeln.addEventListener('click', e => e.target === regeln && regeln.close()); // Tipp neben das Fenster schließt
+
     aktualisieren();
     setInterval(aktualisieren, 3000);
     setInterval(UI.uhrenAktualisieren, 1000);
+    UI.versionPruefen();
   </script>
 </body>
 </html>

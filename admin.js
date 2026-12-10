@@ -18,15 +18,42 @@ function meldung(text, gut = false) {
   setTimeout(() => el.remove(), 4000);
 }
 
-async function aktion(fn) {
+// Rückgängig: Stände vor den letzten Aktionen (auch über Neuladen hinweg).
+const VERLAUF = 'bierpong-verlauf';
+let verlauf = JSON.parse(localStorage.getItem(VERLAUF) || '[]');
+
+async function aktion(fn, was = 'letzte Änderung') {
+  const vorher = JSON.stringify(t);
   try {
     fn();
   } catch (e) {
     return meldung(e.message); // Eingabefehler: nichts wurde geändert, Eingaben bleiben stehen
   }
+  verlauf = [...verlauf, { was, stand: vorher }].slice(-15);
+  localStorage.setItem(VERLAUF, JSON.stringify(verlauf));
+  neuerStand();
   zeichnen();
   await sichern();
 }
+
+async function rueckgaengig() {
+  const letzte = verlauf.at(-1);
+  if (!letzte || !confirm(`„${letzte.was}“ rückgängig machen?`)) return;
+  verlauf = verlauf.slice(0, -1);
+  localStorage.setItem(VERLAUF, JSON.stringify(verlauf));
+  t = JSON.parse(letzte.stand);
+  neuerStand();
+  zeichnen();
+  await sichern();
+}
+
+// Jeder gespeicherte Stand bekommt eine Kennung. Steht auf dem Server eine fremde, hat ein anderes Gerät gespeichert.
+let eigene = new Set();
+function neuerStand() {
+  t.stand = crypto.randomUUID().slice(0, 8);
+  eigene.add(t.stand);
+}
+const fremd = server => server && !eigene.has(server.stand);
 
 // Ohne Verbindung bleibt der Stand im Gerät (auch über Neuladen hinweg) und wird alle 5 s erneut gesendet.
 const UNGESPEICHERT = 'bierpong-ungespeichert';
@@ -35,8 +62,11 @@ let version = 0, wiederholen = null;
 async function sichern() {
   clearTimeout(wiederholen);
   const v = ++version;
-  localStorage.setItem(UNGESPEICHERT, JSON.stringify(t));
+  localStorage.setItem(UNGESPEICHERT, JSON.stringify({ t, eigene: [...eigene] }));
   try {
+    const server = await laden();
+    if (v !== version) return;
+    if (fremd(server)) return uebernehmen(server, 'Auf einem anderen Gerät wurde gerade etwas geändert. Ich habe diesen Stand geladen, bitte deine letzte Eingabe prüfen.');
     await speichern(pin, t);
     if (v === version) { localStorage.removeItem(UNGESPEICHERT); haengt(false); }
   } catch (e) {
@@ -45,6 +75,24 @@ async function sichern() {
     haengt(true);
     wiederholen = setTimeout(sichern, 5000);
   }
+}
+
+function uebernehmen(server, text) {
+  localStorage.removeItem(UNGESPEICHERT);
+  verlauf = []; // ältere Stände kennen die Änderung des anderen Geräts nicht, Rückgängig würde sie überschreiben
+  localStorage.setItem(VERLAUF, '[]');
+  haengt(false);
+  t = server;
+  eigene.add(server.stand);
+  zeichnen();
+  meldung(text, true);
+}
+
+// Ist die Turnierleitung auf einem zweiten Gerät offen, holt dieses alle 10 s dessen Änderungen (nicht während einer Eingabe).
+async function abgleichen() {
+  if (localStorage.getItem(UNGESPEICHERT) || app.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  const server = await laden().catch(() => null);
+  if (fremd(server)) uebernehmen(server, 'Neuer Stand von einem anderen Gerät geladen.');
 }
 
 function haengt(ja) {
@@ -60,14 +108,16 @@ if (testmodus) document.body.insertAdjacentHTML('afterbegin',
   '<div class="testmodus">Testmodus – Daten liegen nur in diesem Browser. Für den echten Einsatz config.js ausfüllen.</div>');
 
 async function start() {
-  const offen = localStorage.getItem(UNGESPEICHERT);
+  const offen = JSON.parse(localStorage.getItem(UNGESPEICHERT) || 'null');
   if (pin && offen) { // noch nicht gesendeter Stand hat Vorrang vor dem Server
-    t = JSON.parse(offen);
+    t = offen.t ?? offen;
+    eigene = new Set(offen.eigene ?? [t.stand]);
     sichern();
   } else {
     if (!pin || !(await pinPruefen(pin).catch(() => false))) return login();
     try {
       t = (await laden()) ?? T.neuesTurnier();
+      eigene = new Set([t.stand]);
     } catch (e) {
       app.innerHTML = `<p class="leer">Verbindung fehlgeschlagen: ${UI.esc(e.message)}. Seite neu laden.</p>`;
       return;
@@ -76,6 +126,8 @@ async function start() {
   zeichnen();
   UI.wachHalten(true);
   setInterval(UI.uhrenAktualisieren, 1000);
+  setInterval(abgleichen, 10000);
+  UI.versionPruefen();
 }
 
 function login() {
@@ -103,7 +155,9 @@ function login() {
 function zeichnen() {
   document.getElementById('titel').innerHTML = UI.nameHtml(t.name);
   document.getElementById('stand').textContent = `Turnierleitung · ${UI.standText(t)}`;
-  app.innerHTML = T.gestartet(t) ? turnierHtml() : vorbereitungHtml();
+  const letzte = verlauf.at(-1);
+  app.innerHTML = (letzte ? `<div class="rueck"><button class="knopf leise" data-aktion="rueckgaengig">Rückgängig: ${UI.esc(letzte.was)}</button></div>` : '')
+    + (T.gestartet(t) ? turnierHtml() : vorbereitungHtml());
   UI.uhrenAktualisieren();
 }
 
@@ -127,6 +181,13 @@ function vorschau(n) {
 }
 
 /** Link und QR-Code zur Zuschauerseite (dunkel auf hell, sonst scannen manche Kameras schlecht). */
+function regelnHtml() {
+  return `<h2>Regeln</h2>
+    <textarea class="feld regeln-feld" id="regeln" rows="13" maxlength="4000" aria-label="Regeln">${UI.esc(t.regeln ?? T.standardRegeln(t))}</textarea>
+    <p class="hinweis">Zeilen mit # werden Überschriften, Zeilen mit - Aufzählungen. Gespeichert wird beim Verlassen des Felds.
+      Alle sehen die Regeln über den Knopf „Regeln“ oben auf ihrer Seite.</p>`;
+}
+
 function linkHtml() {
   const url = new URL('./', location.href).href;
   const qr = qrcode(0, 'M');
@@ -179,6 +240,7 @@ function vorbereitungHtml() {
     <p class="hinweis">${losen && spieler.length ? `${spieler.length} Spieler → ${n} Teams zu ${t.teamgroesse}${rest ? `, ${rest} ${rest === 1 ? 'Team bekommt' : 'Teams bekommen'} eine Person mehr` : ''}.<br>
       ${profiHinweis(n)}<br>` : ''}${vorschau(n)}</p>
     <button class="knopf" data-aktion="starten" ${n < 3 || n > 16 ? 'disabled' : ''}>${losen ? 'Teams und Gruppen auslosen, Turnier starten' : 'Gruppen auslosen und Turnier starten'}</button>
+    ${regelnHtml()}
     ${linkHtml()}`;
 }
 
@@ -250,6 +312,7 @@ function turnierHtml() {
     <p class="hinweis">Kommt in eins der kleinsten Teams, der Teamname wird ergänzt.</p>` : ''}
 
     <h2>Einstellungen</h2>${einstellungenHtml()}
+    ${regelnHtml()}
     ${linkHtml()}
     <div class="gefahrzone">
       <button class="knopf gefahr" data-aktion="neu-auslosen">Ergebnisse löschen und neu auslosen</button>
@@ -269,16 +332,17 @@ app.addEventListener('click', e => {
   if (!knopf) return;
   const id = knopf.dataset.id;
   switch (knopf.dataset.aktion) {
-    case 'loeschen': return aktion(() => T.teamLoeschen(t, id));
-    case 'spieler-loeschen': return aktion(() => T.spielerLoeschen(t, knopf.dataset.name));
-    case 'profi': return aktion(() => T.profiUmschalten(t, knopf.dataset.name));
+    case 'rueckgaengig': return rueckgaengig();
+    case 'loeschen': return aktion(() => T.teamLoeschen(t, id), 'Team gelöscht');
+    case 'spieler-loeschen': return aktion(() => T.spielerLoeschen(t, knopf.dataset.name), `${knopf.dataset.name} gelöscht`);
+    case 'profi': return aktion(() => T.profiUmschalten(t, knopf.dataset.name), `Stern bei ${knopf.dataset.name}`);
     case 'modus': return aktion(() => { t.losen = !!knopf.dataset.wert; t.teamgroesse ??= 2; t.spieler ??= []; });
     case 'starten':
-      if (confirm(t.losen ? 'Teams und Gruppen jetzt auslosen?' : 'Gruppen jetzt auslosen? Danach können keine Teams mehr hinzugefügt oder gelöscht werden.')) aktion(() => T.starten(t));
+      if (confirm(t.losen ? 'Teams und Gruppen jetzt auslosen?' : 'Gruppen jetzt auslosen? Danach können keine Teams mehr hinzugefügt oder gelöscht werden.')) aktion(() => T.starten(t), 'Turnier gestartet');
       return;
-    case 'starten-spiel': return aktion(() => T.spielStarten(t, id));
+    case 'starten-spiel': return aktion(() => T.spielStarten(t, id), `${T.spielById(t, id).runde} gestartet`);
     case 'abbrechen':
-      if (confirm('Spiel abbrechen? Es landet wieder in der Warteliste.')) aktion(() => T.spielAbbrechen(t, id));
+      if (confirm('Spiel abbrechen? Es landet wieder in der Warteliste.')) aktion(() => T.spielAbbrechen(t, id), 'Spiel abgebrochen');
       return;
     case 'ergebnis': {
       const box = knopf.closest('[data-spiel]');
@@ -286,15 +350,15 @@ app.addEventListener('click', e => {
       return aktion(() => {
         T.ergebnis(t, id, becherWert(box, 'a'), becherWert(box, 'b'), sd);
         bearbeite = null;
-      });
+      }, `Ergebnis ${T.spielById(t, id).runde}`);
     }
     case 'korrigieren': bearbeite = id; return zeichnen();
     case 'korrektur-abbrechen': bearbeite = null; return zeichnen();
     case 'neu-auslosen':
-      if (confirm(t.losen ? 'Alle Spiele und Ergebnisse löschen? Die Spieler bleiben, beim nächsten Start werden die Teams neu gelost.' : 'Alle Spiele und Ergebnisse löschen und zurück zur Team-Eingabe? Die Teams bleiben erhalten.')) aktion(() => T.zuruecksetzen(t));
+      if (confirm(t.losen ? 'Alle Spiele und Ergebnisse löschen? Die Spieler bleiben, beim nächsten Start werden die Teams neu gelost.' : 'Alle Spiele und Ergebnisse löschen und zurück zur Team-Eingabe? Die Teams bleiben erhalten.')) aktion(() => T.zuruecksetzen(t), 'Neu auslosen');
       return;
     case 'alles-loeschen':
-      if (confirm('Wirklich ALLES löschen, auch alle Teams?')) aktion(() => { t = T.neuesTurnier(); });
+      if (confirm('Wirklich ALLES löschen, auch alle Teams?')) aktion(() => { t = T.neuesTurnier(); }, 'Turnier gelöscht');
       return;
   }
 });
@@ -303,7 +367,7 @@ app.addEventListener('submit', e => {
   if (e.target.id === 'nachzuegler') {
     e.preventDefault();
     let team = null;
-    return aktion(() => { team = T.nachzueglerHinzufuegen(t, document.getElementById('nachzueglername').value); })
+    return aktion(() => { team = T.nachzueglerHinzufuegen(t, document.getElementById('nachzueglername').value); }, 'Nachzügler')
       .then(() => team && meldung(`Spielt jetzt bei „${team.name}“.`, true));
   }
   if (e.target.id !== 'neu') return;
@@ -317,6 +381,7 @@ app.addEventListener('change', e => {
   if (el.dataset.umbenennen) return aktion(() => T.teamUmbenennen(t, el.dataset.umbenennen, el.value));
   if (el.id === 'name') return aktion(() => { t.name = el.value.trim().slice(0, 40) || T.neuesTurnier().name; });
   if (el.id === 'tische') return aktion(() => { t.tische = Number(el.value); });
+  if (el.id === 'regeln') return aktion(() => { t.regeln = el.value.slice(0, 4000); }, 'Regeln geändert');
   if (el.id === 'teamgroesse') return aktion(() => { t.teamgroesse = Number(el.value); });
   if (el.id === 'zeit') return aktion(() => {
     const m = Number(el.value);

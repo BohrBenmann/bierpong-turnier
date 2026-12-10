@@ -38,15 +38,32 @@ Supabase pausiert kostenlose Projekte nach etwa einer Woche ohne Nutzung.
 Am Turniertag (oder kurz vorher) einmal `admin.html` öffnen und prüfen, dass es lädt.
 Falls pausiert: im Supabase-Dashboard das Projekt mit **Restore** wieder aufwecken.
 
-## Ablauf am Turnierabend
-1. `admin.html` öffnen, PIN eingeben.
-2. Turniername, Anzahl Tische und Spielzeit einstellen, Teams eintragen.
-3. **Gruppen auslosen und Turnier starten.** Danach sind die Teams fest.
-4. Bei **Als Nächstes** auf **Starten an Tisch 1** tippen → der 20-Minuten-Countdown läuft.
-   „Vorziehen“ startet ein späteres Spiel früher, z. B. wenn ein Team noch fehlt.
-5. Nach dem Spiel die getroffenen Becher beider Teams wählen → **Ergebnis speichern**.
-   Im K.-o. bei Gleichstand zusätzlich den Sudden-Death-Sieger anhaken.
-6. Vertippt? Unter **Ergebnisse** → **Korrigieren** (geht, bis die nächste Runde begonnen hat).
+## Checkliste für den Partyabend
+
+**Am Vortag**
+- [ ] `admin.html` einmal öffnen und anmelden. Supabase pausiert Projekte nach einer Woche ohne Zugriff.
+- [ ] Testturnier löschen („Komplettes Turnier löschen“).
+
+**Kurz vor dem Start**
+- [ ] Turnierleitung öffnen. Steht oben „Es gibt eine neue Version“, auf **Neu laden** tippen.
+- [ ] Turniername, Tische und Spielzeit einstellen.
+- [ ] Teilnehmer: **Teams eintragen** oder **Spieler eintragen, Teams losen** (Spieler pro Team wählen,
+      die Besten mit dem Stern markieren, dann landen sie in verschiedenen Teams).
+- [ ] **Regeln** gemeinsam festlegen und im Feld „Regeln“ anpassen. Gespeichert wird beim Verlassen des Felds.
+- [ ] QR-Code unter „Für alle Mitspielenden“ herumzeigen. Gäste wählen oben „Wer bist du?“ und tippen
+      „Benachrichtigen, wenn ich dran bin“. iPhone: vorher Teilen → „Zum Home-Bildschirm“ und von dort öffnen.
+- [ ] Turnier starten.
+
+**Während des Turniers**
+- Bei **Als Nächstes** auf **Starten an Tisch 1** tippen, der Countdown läuft. „Vorziehen“ startet ein späteres Spiel früher.
+- Nach dem Spiel die Becher beider Teams wählen → **Ergebnis speichern**. Im K.-o. bei Gleichstand den Sudden-Death-Sieger anhaken.
+- Vertippt? **Korrigieren** unter „Ergebnisse“ oder oben **Rückgängig** (macht die letzte Aktion rückgängig, auch Löschen).
+- Kein WLAN? Oben erscheint „Nicht gespeichert“, die App speichert von selbst, sobald die Verbindung zurück ist.
+- Nachzügler (nur im Losmodus): unter „Nachzügler“ eintragen, sie kommen in eins der kleinsten Teams.
+- Die Turnierleitung möglichst nur auf **einem** Gerät benutzen. Ein zweites übernimmt Änderungen nach spätestens
+  10 Sekunden, gleichzeitiges Tippen auf beiden kann aber eine Eingabe verwerfen (die App sagt dann Bescheid).
+
+**Nach Änderungen am Code:** in `version.js` die Version hochzählen, sonst bekommen offene Geräte keinen Hinweis zum Neuladen.
 
 ## Lokal ausprobieren (ohne Supabase)
 Mit leerer `config.js` läuft die App im **Testmodus**: Daten bleiben nur im Browser, jede PIN wird angenommen.
