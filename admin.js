@@ -310,7 +310,14 @@ function turnierHtml() {
       <input class="feld" id="nachzueglername" placeholder="Name" maxlength="20" required>
       <button class="knopf leise">In ein Team losen</button>
     </form>
-    <p class="hinweis">Kommt in eins der kleinsten Teams, der Teamname wird ergänzt.</p>` : ''}
+    <p class="hinweis">Kommt in eins der kleinsten Teams, der Teamname wird ergänzt.</p>
+    <h2>Spieler tauschen</h2>
+    <form id="tauschen" class="formular">
+      ${['tausch-a', 'tausch-b'].map(id => `<select class="feld" id="${id}" required aria-label="Spieler"><option value="">Spieler wählen …</option>
+        ${t.teams.map(x => `<optgroup label="${UI.esc(x.name)}">${x.spieler.map(n => `<option>${UI.esc(n)}</option>`).join('')}</optgroup>`).join('')}</select>`).join('<span class="vs">mit</span>')}
+      <button class="knopf leise">Tauschen</button>
+    </form>
+    <p class="hinweis">Die beiden wechseln das Team. Bisherige Ergebnisse bleiben beim Team.</p>` : ''}
 
     <h2>Einstellungen</h2>${einstellungenHtml()}
     ${regelnHtml()}
@@ -380,6 +387,13 @@ app.addEventListener('submit', e => {
     let team = null;
     return aktion(() => { team = T.nachzueglerHinzufuegen(t, document.getElementById('nachzueglername').value); }, 'Nachzügler')
       .then(() => team && meldung(`Spielt jetzt bei „${team.name}“.`, true));
+  }
+  if (e.target.id === 'tauschen') {
+    e.preventDefault();
+    const a = document.getElementById('tausch-a').value, b = document.getElementById('tausch-b').value;
+    let ok = false;
+    return aktion(() => { T.spielerTauschen(t, a, b); ok = true; }, `${a} und ${b} getauscht`)
+      .then(() => ok && meldung(`${a} und ${b} haben getauscht.`, true));
   }
   if (e.target.id !== 'neu') return;
   e.preventDefault();

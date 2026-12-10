@@ -242,3 +242,4 @@ h3 { font-size: 17px; letter-spacing: .06em; color: var(--schaum); margin-bottom
 .zuschauer .tn { cursor: pointer; }
 
 .teilen .knopf { margin-top: 12px; }
+#tauschen { align-items: center; }

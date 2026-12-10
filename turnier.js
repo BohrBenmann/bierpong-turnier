@@ -77,6 +77,17 @@ export function nachzueglerHinzufuegen(t, name, zufall = Math.random) {
   return team;
 }
 
+/** Zwei Spieler aus verschiedenen Teams tauschen (Losmodus). Ergebnisse bleiben beim Team. */
+export function spielerTauschen(t, a, b) {
+  const ta = t.teams.find(x => x.spieler?.includes(a)), tb = t.teams.find(x => x.spieler?.includes(b));
+  if (!ta || !tb) throw new Error('Bitte zwei Spieler auswählen.');
+  if (ta === tb) throw new Error(`${a} und ${b} sind schon im selben Team.`);
+  ta.spieler[ta.spieler.indexOf(a)] = b;
+  tb.spieler[tb.spieler.indexOf(b)] = a;
+  ta.name = teamNameAus(ta.spieler);
+  tb.name = teamNameAus(tb.spieler);
+}
+
 /** Wie viele Teams aus n Spielern entstehen; Übrige kommen in bestehende Teams. */
 export const losTeams = (n, groesse) => Math.floor(n / groesse);
 

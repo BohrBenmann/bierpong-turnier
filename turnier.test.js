@@ -209,6 +209,19 @@ test('Nachzügler kommt in eins der kleinsten Teams, Teamname wird ergänzt', ()
   assert.throws(() => T.nachzueglerHinzufuegen(t, 'paul'), /schon eingetragen/);
 });
 
+test('Spieler tauschen: Teamnamen passen sich an, gleiches Team geht nicht', () => {
+  const t = T.neuesTurnier();
+  t.losen = true;
+  for (let i = 0; i < 6; i++) T.spielerHinzufuegen(t, `S${i}`);
+  T.starten(t, () => 0);
+  const [x, y] = t.teams, a = x.spieler[0], b = y.spieler[1];
+  T.spielerTauschen(t, a, b);
+  assert.ok(x.spieler.includes(b) && y.spieler.includes(a));
+  assert.ok(x.name.includes(b) && !x.name.includes(a));
+  assert.throws(() => T.spielerTauschen(t, x.spieler[0], x.spieler[1]), /selben Team/);
+  assert.throws(() => T.spielerTauschen(t, a, ''), /zwei Spieler/);
+});
+
 test('Auszeichnungen: meiste Becher, beste Abwehr, zu null, Sudden Death', () => {
   const t = turnier(4); // 1 Gruppe, 6 Spiele, dann Finale
   setze(t, 't1', 't2', 6, 0);
